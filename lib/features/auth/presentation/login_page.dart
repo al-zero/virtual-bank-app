@@ -97,7 +97,8 @@ class _LoginPageState extends State<LoginPage> {
                   if (locked) ...[
                     MessageBanner(
                       kind: BannerKind.warning,
-                      message: 'Too many wrong passwords. Try again in ${_format(remaining)}, '
+                      message:
+                          'Too many wrong passwords. Try again in ${_format(remaining)}, '
                           'or reset your password now.',
                     ),
                     const SizedBox(height: 16),
@@ -123,10 +124,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => context.push('/forgot'),
-                      child: const Text('Forgot password?'),
-                    ),
+                    child: TextButton(onPressed: () => context.push('/forgot'), child: const Text('Forgot password?')),
                   ),
                   const SizedBox(height: 8),
                   LoadingButton(
@@ -141,9 +139,10 @@ class _LoginPageState extends State<LoginPage> {
                       child: const Text('Activate my account'),
                     ),
                   ],
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text("Don't have an account?"),
                       TextButton(onPressed: () => context.push('/register'), child: const Text('Create one')),

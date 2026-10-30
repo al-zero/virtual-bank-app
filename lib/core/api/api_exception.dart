@@ -2,12 +2,7 @@ import 'package:dio/dio.dart';
 
 /// Error returned by the API ({code, message, details}) or raised for network problems.
 class ApiException implements Exception {
-  const ApiException({
-    required this.code,
-    required this.message,
-    this.statusCode,
-    this.details = const {},
-  });
+  const ApiException({required this.code, required this.message, this.statusCode, this.details = const {}});
 
   final String code;
   final String message;

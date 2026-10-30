@@ -11,11 +11,7 @@ class SubmissionState extends Equatable {
       SubmissionState(status: FormStatus.failure, errorCode: e.code, errorMessage: e.userMessage);
 
   const SubmissionState.unexpected()
-      : this(
-          status: FormStatus.failure,
-          errorCode: 'UNKNOWN',
-          errorMessage: 'Something went wrong. Please try again.',
-        );
+    : this(status: FormStatus.failure, errorCode: 'UNKNOWN', errorMessage: 'Something went wrong. Please try again.');
 
   final FormStatus status;
   final String? errorCode;

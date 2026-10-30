@@ -58,9 +58,7 @@ class _ActivationPageState extends State<ActivationPage> {
                       TextFormField(
                         controller: _emailToken,
                         validator: (v) => Validators.notEmpty(v, 'Link or token'),
-                        decoration: const InputDecoration(
-                          labelText: 'Paste the link or token from the email',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Paste the link or token from the email'),
                       ),
                       const SizedBox(height: 12),
                       LoadingButton(
@@ -73,7 +71,9 @@ class _ActivationPageState extends State<ActivationPage> {
                         },
                       ),
                       TextButton(
-                        onPressed: state.busy ? null : () => bloc.add(const ActivationResendRequested(ResendChannel.email)),
+                        onPressed: state.busy
+                            ? null
+                            : () => bloc.add(const ActivationResendRequested(ResendChannel.email)),
                         child: const Text('Resend email'),
                       ),
                     ],
@@ -107,7 +107,9 @@ class _ActivationPageState extends State<ActivationPage> {
                         },
                       ),
                       TextButton(
-                        onPressed: state.busy ? null : () => bloc.add(const ActivationResendRequested(ResendChannel.mobile)),
+                        onPressed: state.busy
+                            ? null
+                            : () => bloc.add(const ActivationResendRequested(ResendChannel.mobile)),
                         child: const Text('Resend SMS'),
                       ),
                     ],

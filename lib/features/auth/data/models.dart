@@ -13,15 +13,15 @@ class UserProfile extends Equatable {
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        id: (json['id'] as num).toInt(),
-        fullName: json['fullName'] as String,
-        email: json['email'] as String,
-        mobile: json['mobile'] as String,
-        status: json['status'] as String,
-        tier: json['tier'] as String,
-        emailVerified: json['emailVerified'] as bool,
-        mobileVerified: json['mobileVerified'] as bool,
-      );
+    id: (json['id'] as num).toInt(),
+    fullName: json['fullName'] as String,
+    email: json['email'] as String,
+    mobile: json['mobile'] as String,
+    status: json['status'] as String,
+    tier: json['tier'] as String,
+    emailVerified: json['emailVerified'] as bool,
+    mobileVerified: json['mobileVerified'] as bool,
+  );
 
   final int id;
   final String fullName;
@@ -37,19 +37,14 @@ class UserProfile extends Equatable {
 }
 
 class AccountInfo extends Equatable {
-  const AccountInfo({
-    required this.accountNumber,
-    required this.currency,
-    required this.status,
-    required this.balance,
-  });
+  const AccountInfo({required this.accountNumber, required this.currency, required this.status, required this.balance});
 
   factory AccountInfo.fromJson(Map<String, dynamic> json) => AccountInfo(
-        accountNumber: json['accountNumber'] as String,
-        currency: json['currency'] as String,
-        status: json['status'] as String,
-        balance: (json['balance'] as num).toDouble(),
-      );
+    accountNumber: json['accountNumber'] as String,
+    currency: json['currency'] as String,
+    status: json['status'] as String,
+    balance: (json['balance'] as num).toDouble(),
+  );
 
   final String accountNumber;
   final String currency;

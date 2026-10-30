@@ -30,13 +30,13 @@ void main() {
   });
 
   Widget wrap() => MultiBlocProvider(
-        providers: [
-          BlocProvider<LoginBloc>.value(value: loginBloc),
-          BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<ThemeCubit>.value(value: themeCubit),
-        ],
-        child: MaterialApp(theme: AppTheme.light(), home: const LoginPage()),
-      );
+    providers: [
+      BlocProvider<LoginBloc>.value(value: loginBloc),
+      BlocProvider<AuthBloc>.value(value: authBloc),
+      BlocProvider<ThemeCubit>.value(value: themeCubit),
+    ],
+    child: MaterialApp(theme: AppTheme.light(), home: const LoginPage()),
+  );
 
   testWidgets('shows validation errors and does not submit empty form', (tester) async {
     when(() => loginBloc.state).thenReturn(const LoginState.initial());
@@ -63,9 +63,9 @@ void main() {
   });
 
   testWidgets('shows the activation shortcut when the account is not activated', (tester) async {
-    when(() => loginBloc.state).thenReturn(
-      const LoginState.failure(code: 'ACCOUNT_NOT_ACTIVATED', message: 'Activate your account first'),
-    );
+    when(
+      () => loginBloc.state,
+    ).thenReturn(const LoginState.failure(code: 'ACCOUNT_NOT_ACTIVATED', message: 'Activate your account first'));
     await tester.pumpWidget(wrap());
 
     expect(find.text('Activate your account first'), findsOneWidget);

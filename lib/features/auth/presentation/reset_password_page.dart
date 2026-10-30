@@ -35,8 +35,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     context.read<ResetPasswordBloc>().add(
-          ResetPasswordSubmitted(tokenOrLink: _token.text, newPassword: _password.text),
-        );
+      ResetPasswordSubmitted(tokenOrLink: _token.text, newPassword: _password.text),
+    );
   }
 
   @override
@@ -44,9 +44,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     return BlocConsumer<ResetPasswordBloc, SubmissionState>(
       listener: (context, state) {
         if (state.status == FormStatus.success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Password updated. Sign in with your new password.')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Password updated. Sign in with your new password.')));
           context.go('/login');
         }
       },

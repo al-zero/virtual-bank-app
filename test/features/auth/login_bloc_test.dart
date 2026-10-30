@@ -16,8 +16,12 @@ void main() {
   blocTest<LoginBloc, LoginState>(
     'emits submitting then success on valid credentials',
     build: () {
-      when(() => repo.login(email: any(named: 'email'), password: any(named: 'password')))
-          .thenAnswer((_) async {});
+      when(
+        () => repo.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async {});
       return LoginBloc(repo, now: () => fixedNow);
     },
     act: (b) => b.add(const LoginSubmitted(email: ' a@b.co ', password: 'pw')),
@@ -28,7 +32,12 @@ void main() {
   blocTest<LoginBloc, LoginState>(
     'sets lockedUntil from retryAfterSeconds on 423',
     build: () {
-      when(() => repo.login(email: any(named: 'email'), password: any(named: 'password'))).thenThrow(
+      when(
+        () => repo.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(
         const ApiException(
           code: 'ACCOUNT_LOCKED',
           message: 'Locked',
@@ -52,9 +61,12 @@ void main() {
   blocTest<LoginBloc, LoginState>(
     'reports bad credentials without a lock time',
     build: () {
-      when(() => repo.login(email: any(named: 'email'), password: any(named: 'password'))).thenThrow(
-        const ApiException(code: 'INVALID_CREDENTIALS', message: 'Wrong email or password', statusCode: 401),
-      );
+      when(
+        () => repo.login(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenThrow(const ApiException(code: 'INVALID_CREDENTIALS', message: 'Wrong email or password', statusCode: 401));
       return LoginBloc(repo, now: () => fixedNow);
     },
     act: (b) => b.add(const LoginSubmitted(email: 'a@b.co', password: 'bad')),

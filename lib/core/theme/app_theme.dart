@@ -11,12 +11,23 @@ abstract final class AppTheme {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.seed, brightness: brightness);
     final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: scheme);
     final radius = BorderRadius.circular(12);
+    final light = brightness == Brightness.light;
+    // Light mode: pages sit on a faint blue-grey so white cards and the white tab bar stand
+    // out against them. Dark mode keeps the plain surface, where elevation already reads.
+    final background = light ? scheme.surfaceContainerLow : scheme.surface;
 
     return base.copyWith(
       textTheme: AppTypography.textTheme(base.textTheme),
-      scaffoldBackgroundColor: scheme.surface,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: background,
         foregroundColor: scheme.onSurface,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -25,8 +36,14 @@ abstract final class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
         border: OutlineInputBorder(borderRadius: radius),
-        enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.outlineVariant)),
-        focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.primary, width: 2)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -42,15 +59,13 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surface,
+        color: light ? scheme.surfaceContainerLowest : scheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outlineVariant),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: light ? 0.5 : 1)),
         ),
       ),
-      extensions: <ThemeExtension<dynamic>>[
-        brightness == Brightness.light ? AppSemanticColors.light : AppSemanticColors.dark,
-      ],
+      extensions: <ThemeExtension<dynamic>>[light ? AppSemanticColors.light : AppSemanticColors.dark],
     );
   }
 }

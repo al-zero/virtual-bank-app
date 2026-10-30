@@ -17,16 +17,12 @@ class AuthRepository {
     required String email,
     required String mobile,
     required String password,
-  }) =>
-      _api.post('/api/v1/auth/register', data: {
-        'fullName': fullName,
-        'email': email,
-        'mobile': mobile,
-        'password': password,
-      });
+  }) => _api.post(
+    '/api/v1/auth/register',
+    data: {'fullName': fullName, 'email': email, 'mobile': mobile, 'password': password},
+  );
 
-  Future<void> verifyEmail(String token) =>
-      _api.get('/api/v1/auth/verify-email', query: {'token': token});
+  Future<void> verifyEmail(String token) => _api.get('/api/v1/auth/verify-email', query: {'token': token});
 
   Future<void> verifyMobileCode({required String email, required String code}) =>
       _api.post('/api/v1/auth/verify-mobile', data: {'email': email, 'code': code});
@@ -37,14 +33,10 @@ class AuthRepository {
   Future<void> login({required String email, required String password}) async {
     final res = await _api.post('/api/v1/auth/login', data: {'email': email, 'password': password});
     final body = res.data as Map<String, dynamic>;
-    await _tokens.save(
-      accessToken: body['accessToken'] as String,
-      refreshToken: body['refreshToken'] as String,
-    );
+    await _tokens.save(accessToken: body['accessToken'] as String, refreshToken: body['refreshToken'] as String);
   }
 
-  Future<void> forgotPassword(String email) =>
-      _api.post('/api/v1/auth/forgot-password', data: {'email': email});
+  Future<void> forgotPassword(String email) => _api.post('/api/v1/auth/forgot-password', data: {'email': email});
 
   Future<void> resetPassword({required String token, required String newPassword}) =>
       _api.post('/api/v1/auth/reset-password', data: {'token': token, 'newPassword': newPassword});

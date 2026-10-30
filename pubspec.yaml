@@ -54,6 +54,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   bloc_test: ^10.0.0
   mocktail: ^1.0.5
+  flutter_native_splash: ^2.4.7
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -96,3 +98,25 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# App icon and native launch screen, generated from the PNGs in assets/brand.
+# Re-render those with `flutter test tool/render_brand_assets_test.dart`, then run
+# `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/brand/app_icon.png
+  adaptive_icon_background: assets/brand/app_icon_background.png
+  adaptive_icon_foreground: assets/brand/app_icon_foreground.png
+  remove_alpha_ios: true
+  min_sdk_android: 21
+
+# Same navy as the in-app splash (AppColors.brandNavy) so the hand-over is seamless.
+flutter_native_splash:
+  color: "#0B2A5B"
+  image: assets/brand/splash_logo.png
+  android_12:
+    color: "#0B2A5B"
+    icon_background_color: "#0B2A5B"
+    image: assets/brand/splash_logo_android12.png
+  web: false

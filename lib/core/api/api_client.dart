@@ -12,19 +12,19 @@ import 'package:virtual_bank_app/core/storage/token_storage.dart';
 /// * If the refresh token is rejected, tokens are wiped and [sessionExpired] fires.
 class ApiClient {
   ApiClient({required String baseUrl, required TokenStorage tokenStorage})
-      : _tokens = tokenStorage,
-        dio = Dio(_options(baseUrl)),
-        _plain = Dio(_options(baseUrl)) {
+    : _tokens = tokenStorage,
+      dio = Dio(_options(baseUrl)),
+      _plain = Dio(_options(baseUrl)) {
     dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest, onError: _onError));
   }
 
   static BaseOptions _options(String baseUrl) => BaseOptions(
-        baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 15),
-        contentType: 'application/json',
-        headers: const {'Accept': 'application/json'},
-      );
+    baseUrl: baseUrl,
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 15),
+    contentType: 'application/json',
+    headers: const {'Accept': 'application/json'},
+  );
 
   final Dio dio;
   final Dio _plain; // no interceptors: used for the refresh call itself
@@ -34,11 +34,21 @@ class ApiClient {
 
   Stream<void> get sessionExpired => _sessionExpired.stream;
 
-  Future<Response<dynamic>> get(String path, {Map<String, dynamic>? query, bool auth = false}) =>
-      _send(() => dio.get<dynamic>(path, queryParameters: query, options: Options(extra: {'auth': auth})));
+  Future<Response<dynamic>> get(String path, {Map<String, dynamic>? query, bool auth = false}) => _send(
+    () => dio.get<dynamic>(
+      path,
+      queryParameters: query,
+      options: Options(extra: {'auth': auth}),
+    ),
+  );
 
-  Future<Response<dynamic>> post(String path, {Object? data, bool auth = false}) =>
-      _send(() => dio.post<dynamic>(path, data: data, options: Options(extra: {'auth': auth})));
+  Future<Response<dynamic>> post(String path, {Object? data, bool auth = false}) => _send(
+    () => dio.post<dynamic>(
+      path,
+      data: data,
+      options: Options(extra: {'auth': auth}),
+    ),
+  );
 
   Future<Response<dynamic>> _send(Future<Response<dynamic>> Function() call) async {
     try {
@@ -65,10 +75,7 @@ class ApiClient {
     try {
       final res = await _plain.post<dynamic>('/api/v1/auth/refresh', data: {'refreshToken': refresh});
       final body = res.data as Map<String, dynamic>;
-      await _tokens.save(
-        accessToken: body['accessToken'] as String,
-        refreshToken: body['refreshToken'] as String,
-      );
+      await _tokens.save(accessToken: body['accessToken'] as String, refreshToken: body['refreshToken'] as String);
       return true;
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {

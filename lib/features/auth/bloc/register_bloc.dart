@@ -12,12 +12,7 @@ abstract class RegisterEvent extends Equatable {
 }
 
 class RegisterSubmitted extends RegisterEvent {
-  const RegisterSubmitted({
-    required this.fullName,
-    required this.email,
-    required this.mobile,
-    required this.password,
-  });
+  const RegisterSubmitted({required this.fullName, required this.email, required this.mobile, required this.password});
 
   final String fullName;
   final String email;

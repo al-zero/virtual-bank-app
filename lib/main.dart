@@ -15,8 +15,5 @@ Future<void> main() async {
   final tokens = SecureTokenStorage();
   final api = ApiClient(baseUrl: AppConfig.baseUrl, tokenStorage: tokens);
 
-  runApp(VirtualBankApp(
-    authRepository: AuthRepository(api, tokens),
-    themePreferences: ThemePreferences(prefs),
-  ));
+  runApp(VirtualBankApp(authRepository: AuthRepository(api, tokens), themePreferences: ThemePreferences(prefs)));
 }

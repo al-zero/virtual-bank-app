@@ -3,8 +3,7 @@ abstract final class Validators {
   static final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final _mobile = RegExp(r'^\+[1-9]\d{7,14}$');
 
-  static String? notEmpty(String? v, String label) =>
-      (v == null || v.trim().isEmpty) ? '$label is required' : null;
+  static String? notEmpty(String? v, String label) => (v == null || v.trim().isEmpty) ? '$label is required' : null;
 
   static String? email(String? v) {
     final s = v?.trim() ?? '';
@@ -20,8 +19,7 @@ abstract final class Validators {
     return null;
   }
 
-  static String? loginPassword(String? v) =>
-      (v == null || v.isEmpty) ? 'Password is required' : null;
+  static String? loginPassword(String? v) => (v == null || v.isEmpty) ? 'Password is required' : null;
 
   static String? newPassword(String? v) {
     final s = v ?? '';
@@ -34,8 +32,7 @@ abstract final class Validators {
     return null;
   }
 
-  static String? confirmPassword(String? v, String original) =>
-      v == original ? null : 'Passwords do not match';
+  static String? confirmPassword(String? v, String original) => v == original ? null : 'Passwords do not match';
 
   static String? sixDigitCode(String? v) =>
       RegExp(r'^\d{6}$').hasMatch(v?.trim() ?? '') ? null : 'Enter the 6-digit code';

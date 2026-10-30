@@ -36,12 +36,9 @@ class _RegisterPageState extends State<RegisterPage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    context.read<RegisterBloc>().add(RegisterSubmitted(
-          fullName: _name.text,
-          email: _email.text,
-          mobile: _mobile.text,
-          password: _password.text,
-        ));
+    context.read<RegisterBloc>().add(
+      RegisterSubmitted(fullName: _name.text, email: _email.text, mobile: _mobile.text, password: _password.text),
+    );
   }
 
   @override

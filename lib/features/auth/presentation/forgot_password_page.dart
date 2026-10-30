@@ -68,10 +68,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   onPressed: _submit,
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () => context.push('/reset'),
-                  child: const Text('I have my reset link'),
-                ),
+                OutlinedButton(onPressed: () => context.push('/reset'), child: const Text('I have my reset link')),
               ],
             ),
           ),

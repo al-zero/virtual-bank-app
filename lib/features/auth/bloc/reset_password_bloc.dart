@@ -32,10 +32,7 @@ class ResetPasswordBloc extends Bloc<ResetPasswordEvent, SubmissionState> {
   Future<void> _onSubmitted(ResetPasswordSubmitted event, Emitter<SubmissionState> emit) async {
     emit(const SubmissionState(status: FormStatus.submitting));
     try {
-      await _repo.resetPassword(
-        token: Validators.extractToken(event.tokenOrLink),
-        newPassword: event.newPassword,
-      );
+      await _repo.resetPassword(token: Validators.extractToken(event.tokenOrLink), newPassword: event.newPassword);
       emit(const SubmissionState(status: FormStatus.success));
     } on ApiException catch (e) {
       emit(SubmissionState.failure(e));

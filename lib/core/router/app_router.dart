@@ -19,6 +19,11 @@ import 'package:virtual_bank_app/features/auth/presentation/splash_page.dart';
 import 'package:virtual_bank_app/features/home/home_cubit.dart';
 import 'package:virtual_bank_app/features/home/home_page.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
+import 'package:virtual_bank_app/features/shell/app_shell.dart';
+import 'package:virtual_bank_app/shared/sample_data.dart';
+import 'package:virtual_bank_app/features/cards/cards_page.dart';
+import 'package:virtual_bank_app/features/payments/payments_page.dart';
+import 'package:virtual_bank_app/features/payments/send_money_page.dart';
 
 /// Rebuilds the router's redirects whenever the auth state changes.
 class GoRouterRefreshStream extends ChangeNotifier {
@@ -37,6 +42,7 @@ class GoRouterRefreshStream extends ChangeNotifier {
 
 GoRouter createRouter(AuthBloc authBloc) {
   const signedOutRoutes = {'/login', '/register', '/activate', '/forgot', '/reset'};
+  const signedInRoutes = {'/home', '/payments', '/cards', '/settings', '/send'};
 
   return GoRouter(
     initialLocation: '/splash',
@@ -47,27 +53,32 @@ GoRouter createRouter(AuthBloc authBloc) {
       switch (status) {
         case AuthStatus.unknown:
           return location == '/splash' ? null : '/splash';
+        // Once auth is known the splash page navigates on its own, after its intro animation.
         case AuthStatus.authenticated:
-          return (signedOutRoutes.contains(location) || location == '/splash') ? '/home' : null;
+          return signedOutRoutes.contains(location) ? '/home' : null;
         case AuthStatus.unauthenticated:
-          return (location == '/home' || location == '/settings' || location == '/splash') ? '/login' : null;
+          return signedInRoutes.contains(location) ? '/login' : null;
       }
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+      // Full screen, above the tab bar. `?to=<name>` preselects a saved recipient.
+      GoRoute(
+        path: '/send',
+        builder: (context, state) {
+          final to = state.uri.queryParameters['to'];
+          return SendMoneyPage(recipient: samplePeople.where((p) => p.name == to).firstOrNull);
+        },
+      ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => BlocProvider(
-          create: (ctx) => LoginBloc(ctx.read<AuthRepository>()),
-          child: const LoginPage(),
-        ),
+        builder: (context, state) =>
+            BlocProvider(create: (ctx) => LoginBloc(ctx.read<AuthRepository>()), child: const LoginPage()),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => BlocProvider(
-          create: (ctx) => RegisterBloc(ctx.read<AuthRepository>()),
-          child: const RegisterPage(),
-        ),
+        builder: (context, state) =>
+            BlocProvider(create: (ctx) => RegisterBloc(ctx.read<AuthRepository>()), child: const RegisterPage()),
       ),
       GoRoute(
         path: '/activate',
@@ -93,13 +104,33 @@ GoRouter createRouter(AuthBloc authBloc) {
           child: ResetPasswordPage(initialToken: state.uri.queryParameters['token']),
         ),
       ),
-      GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
-      GoRoute(
-        path: '/home',
-        builder: (context, state) => BlocProvider(
-          create: (ctx) => HomeCubit(ctx.read<AuthRepository>())..load(),
-          child: const HomePage(),
-        ),
+      // Signed-in tabs. Each branch keeps its own state while you switch between them.
+      StatefulShellRoute(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        navigatorContainerBuilder: (context, shell, children) =>
+            AnimatedBranchContainer(currentIndex: shell.currentIndex, children: children),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => BlocProvider(
+                  create: (ctx) => HomeCubit(ctx.read<AuthRepository>())..load(),
+                  child: const HomePage(),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/payments', builder: (context, state) => const PaymentsPage())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/cards', builder: (context, state) => const CardsPage())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/settings', builder: (context, state) => const SettingsPage())],
+          ),
+        ],
       ),
     ],
   );

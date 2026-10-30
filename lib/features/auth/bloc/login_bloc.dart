@@ -31,7 +31,7 @@ class LoginState extends Equatable {
   const LoginState.success() : this._(status: FormStatus.success);
 
   const LoginState.failure({required String code, required String message, DateTime? lockedUntil})
-      : this._(status: FormStatus.failure, errorCode: code, errorMessage: message, lockedUntil: lockedUntil);
+    : this._(status: FormStatus.failure, errorCode: code, errorMessage: message, lockedUntil: lockedUntil);
 
   final FormStatus status;
   final String? errorCode;
@@ -45,9 +45,7 @@ class LoginState extends Equatable {
 }
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
-  LoginBloc(this._repo, {DateTime Function()? now})
-      : _now = now ?? DateTime.now,
-        super(const LoginState.initial()) {
+  LoginBloc(this._repo, {DateTime Function()? now}) : _now = now ?? DateTime.now, super(const LoginState.initial()) {
     on<LoginSubmitted>(_onSubmitted);
   }
 
@@ -61,11 +59,13 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       emit(const LoginState.success());
     } on ApiException catch (e) {
       final retry = e.statusCode == 423 ? e.retryAfterSeconds : null;
-      emit(LoginState.failure(
-        code: e.code,
-        message: e.userMessage,
-        lockedUntil: retry == null ? null : _now().add(Duration(seconds: retry)),
-      ));
+      emit(
+        LoginState.failure(
+          code: e.code,
+          message: e.userMessage,
+          lockedUntil: retry == null ? null : _now().add(Duration(seconds: retry)),
+        ),
+      );
     } catch (_) {
       emit(const LoginState.failure(code: 'UNKNOWN', message: 'Something went wrong. Please try again.'));
     }
