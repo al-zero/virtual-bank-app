@@ -35,6 +35,9 @@ String bankErrorText(Object error) {
       return "This account can't receive money now.";
     case 'RAIL_UNAVAILABLE':
       return "PayPal isn't responding. Try again shortly.";
+    case 'INVALID_DESTINATION':
+    case 'RAIL_NO_PAYOUT':
+      return e.message;
     case 'OPERATOR_ONLY':
       return 'Only bank operators can see this.';
     case 'RAIL_NOT_AVAILABLE':

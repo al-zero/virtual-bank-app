@@ -200,6 +200,7 @@ class PaymentRail extends Equatable {
     required this.canPayOut,
     required this.currencies,
     required this.simulated,
+    this.payoutDestination,
   });
 
   factory PaymentRail.fromJson(Map<String, dynamic> json) => PaymentRail(
@@ -209,6 +210,7 @@ class PaymentRail extends Equatable {
     canPayOut: json['canPayOut'] as bool,
     currencies: [for (final c in json['currencies'] as List) c as String],
     simulated: json['simulated'] as bool? ?? false,
+    payoutDestination: json['payoutDestination'] as String?,
   );
 
   final String code;
@@ -220,7 +222,12 @@ class PaymentRail extends Equatable {
   /// Moves no real money (local development only).
   final bool simulated;
 
+  /// What a withdrawal asks for: EMAIL (PayPal) or TEXT. Null when the rail cannot pay out.
+  final String? payoutDestination;
+
   bool canTopUp(String currency) => canPayIn && currencies.contains(currency);
+
+  bool canWithdraw(String currency) => canPayOut && currencies.contains(currency);
 
   @override
   List<Object?> get props => [code, name, canPayIn, canPayOut, currencies, simulated];
@@ -405,4 +412,50 @@ class ProviderTransaction extends Equatable {
 
   @override
   List<Object?> get props => [id, type, status, amount, fee, at, topUpStatus];
+}
+
+/// A withdrawal. [TopUpStatus.created]: the money is held and the rail is still sending it;
+/// [TopUpStatus.failed]: it came back to the account.
+class Withdrawal extends Equatable {
+  const Withdrawal({
+    required this.id,
+    required this.railName,
+    required this.simulated,
+    required this.status,
+    required this.amount,
+    required this.currency,
+    required this.destination,
+    this.providerStatus,
+    this.reference,
+    this.failureReason,
+  });
+
+  factory Withdrawal.fromJson(Map<String, dynamic> json) => Withdrawal(
+    id: json['id'] as String,
+    railName: json['railName'] as String,
+    simulated: json['simulated'] as bool? ?? false,
+    status: TopUpStatus.parse(json['status'] as String),
+    amount: _money(json['amount']),
+    currency: json['currency'] as String,
+    destination: json['destination'] as String,
+    providerStatus: json['providerStatus'] as String?,
+    reference: json['reference'] as String?,
+    failureReason: json['failureReason'] as String?,
+  );
+
+  final String id;
+  final String railName;
+  final bool simulated;
+  final TopUpStatus status;
+  final double amount;
+  final String currency;
+  final String destination;
+
+  /// The provider's own word, e.g. UNCLAIMED (sent; the recipient has not accepted it yet).
+  final String? providerStatus;
+  final String? reference;
+  final String? failureReason;
+
+  @override
+  List<Object?> get props => [id, status, providerStatus, failureReason];
 }

@@ -18,6 +18,8 @@ class TransactionTile extends StatelessWidget {
   String get _title {
     if (tx.type == 'FUNDING') return 'Test funding';
     if (tx.type == 'PAYIN') return 'Top up · ${tx.counterpartyName}';
+    if (tx.type == 'PAYOUT') return tx.description ?? 'Withdrawal';
+    if (tx.type == 'PAYOUT_RETURNED') return 'Withdrawal returned';
     return tx.isCredit ? 'From ${tx.counterpartyName}' : 'To ${tx.counterpartyName}';
   }
 
@@ -32,7 +34,8 @@ class TransactionTile extends StatelessWidget {
         : credit
         ? Icons.south_west_rounded
         : Icons.north_east_rounded;
-    final note = tx.description;
+    // For withdrawals the description is already the title.
+    final note = tx.type == 'PAYOUT' ? null : tx.description;
     final subtitle = [if (note != null && note.isNotEmpty) note, formatWhen(tx.createdAt, now: now)].join(' · ');
 
     return ListTile(

@@ -459,7 +459,7 @@ class _QuickActions extends StatelessWidget {
 
   static const _actions = [
     (Icons.north_east_rounded, 'Send'),
-    (Icons.south_west_rounded, 'Request'),
+    (Icons.outbound_outlined, 'Withdraw'),
     (Icons.add_rounded, 'Top up'),
     (Icons.receipt_long_outlined, 'Bills'),
   ];
@@ -477,6 +477,7 @@ class _QuickActions extends StatelessWidget {
                 final route = switch (label) {
                   'Send' => '/send?from=$fromAccount',
                   'Top up' => '/add-money?account=$fromAccount',
+                  'Withdraw' => '/withdraw?account=$fromAccount',
                   _ => null,
                 };
                 if (route == null) return showComingSoon(context, label);

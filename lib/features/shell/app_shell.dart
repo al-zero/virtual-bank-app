@@ -188,7 +188,7 @@ class _SendButton extends StatelessWidget {
 void _showMoveMoneySheet(BuildContext context) {
   const options = [
     (Icons.north_east_rounded, 'Send', 'To any account'),
-    (Icons.south_west_rounded, 'Request', 'Ask someone to pay you'),
+    (Icons.outbound_outlined, 'Withdraw', 'To PayPal'),
     (Icons.add_rounded, 'Top up', 'Add money to your account'),
     (Icons.receipt_long_outlined, 'Pay bills', 'Electricity, water, TV'),
   ];
@@ -237,6 +237,8 @@ void _showMoveMoneySheet(BuildContext context) {
                         context.push('/send');
                       } else if (title == 'Top up') {
                         context.push('/add-money');
+                      } else if (title == 'Withdraw') {
+                        context.push('/withdraw');
                       } else {
                         showComingSoon(context, title);
                       }

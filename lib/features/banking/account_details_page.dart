@@ -97,7 +97,17 @@ class _Loaded extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            TextButton.icon(
+              onPressed: account.isActive
+                  ? () async {
+                      final out = await context.push<bool>('/withdraw?account=${account.accountNumber}');
+                      if (out == true) await cubit.load();
+                    }
+                  : null,
+              icon: const Icon(Icons.outbound_outlined),
+              label: const Text('Withdraw'),
+            ),
+            const SizedBox(height: 8),
             _Limits(limits: details.limits, currency: account.currency),
             const SizedBox(height: 8),
             const SectionHeader(title: 'History'),

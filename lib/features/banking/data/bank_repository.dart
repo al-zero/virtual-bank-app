@@ -66,6 +66,36 @@ class BankRepository {
     return TransferResult.fromJson(res.data as Map<String, dynamic>);
   }
 
+  /// Takes and holds the money, then sends it through [rail]. Reuse [idempotencyKey] when retrying.
+  Future<Withdrawal> withdraw({
+    required String accountNumber,
+    required String amount,
+    required String rail,
+    required String destination,
+    required String pin,
+    required String idempotencyKey,
+  }) async {
+    final res = await _api.post(
+      '/api/v1/withdrawals',
+      auth: true,
+      headers: {'Idempotency-Key': idempotencyKey},
+      data: {
+        'accountNumber': accountNumber,
+        'amount': num.parse(amount),
+        'rail': rail,
+        'destination': destination,
+        'pin': pin,
+      },
+    );
+    return Withdrawal.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  /// Asks the rail for news on a withdrawal that is still being sent.
+  Future<Withdrawal> refreshWithdrawal(String id) async {
+    final res = await _api.post('/api/v1/withdrawals/${_path(id)}/refresh', auth: true);
+    return Withdrawal.fromJson(res.data as Map<String, dynamic>);
+  }
+
   /// Operators only: the bank's account at [rail] over the last [days] days.
   Future<RailAccount> railAccount(String rail, {int days = 30}) async {
     final res = await _api.get('/api/v1/admin/rails/${_path(rail)}/account', query: {'days': days}, auth: true);

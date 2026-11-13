@@ -24,6 +24,7 @@ import 'package:virtual_bank_app/features/home/home_page.dart';
 import 'package:virtual_bank_app/features/ops/paypal_account_page.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
 import 'package:virtual_bank_app/features/topup/add_money_page.dart';
+import 'package:virtual_bank_app/features/withdraw/withdraw_page.dart';
 import 'package:virtual_bank_app/features/shell/app_shell.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
 import 'package:virtual_bank_app/features/payments/payments_page.dart';
@@ -46,7 +47,16 @@ class GoRouterRefreshStream extends ChangeNotifier {
 
 GoRouter createRouter(AuthBloc authBloc) {
   const signedOutRoutes = {'/login', '/register', '/activate', '/forgot', '/reset'};
-  const signedInRoutes = {'/home', '/payments', '/cards', '/settings', '/send', '/add-money', '/operations/paypal'};
+  const signedInRoutes = {
+    '/home',
+    '/payments',
+    '/cards',
+    '/settings',
+    '/send',
+    '/add-money',
+    '/withdraw',
+    '/operations/paypal',
+  };
 
   return GoRouter(
     initialLocation: '/splash',
@@ -81,6 +91,11 @@ GoRouter createRouter(AuthBloc authBloc) {
       GoRoute(
         path: '/add-money',
         builder: (context, state) => AddMoneyPage(accountNumber: state.uri.queryParameters['account']),
+      ),
+      // `?account=<account number>` preselects the account. Pops with true when money left the account.
+      GoRoute(
+        path: '/withdraw',
+        builder: (context, state) => WithdrawPage(accountNumber: state.uri.queryParameters['account']),
       ),
       // Operators only (the API refuses others): the bank's PayPal business account.
       GoRoute(path: '/operations/paypal', builder: (context, state) => const PayPalAccountPage()),
