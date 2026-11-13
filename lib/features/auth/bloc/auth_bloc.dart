@@ -41,6 +41,11 @@ class AuthSessionStarted extends AuthEvent {
   const AuthSessionStarted();
 }
 
+/// The profile changed on the server (e.g. a PIN was set): reload it without leaving the app.
+class AuthProfileRefreshRequested extends AuthEvent {
+  const AuthProfileRefreshRequested();
+}
+
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
@@ -53,6 +58,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this._repo) : super(const AuthState.unknown()) {
     on<AuthStarted>(_onStarted);
     on<AuthSessionStarted>(_onSessionStarted);
+    on<AuthProfileRefreshRequested>(_onProfileRefresh);
     on<AuthLogoutRequested>(_onLogout);
     on<AuthSessionExpired>((event, emit) => emit(const AuthState.unauthenticated()));
     _expiredSub = _repo.sessionExpired.listen((_) => add(const AuthSessionExpired()));
@@ -80,6 +86,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(AuthState.authenticated(await _repo.fetchProfile()));
     } on ApiException {
       emit(const AuthState.unauthenticated());
+    }
+  }
+
+  Future<void> _onProfileRefresh(AuthProfileRefreshRequested event, Emitter<AuthState> emit) async {
+    if (state.status != AuthStatus.authenticated) return;
+    try {
+      emit(AuthState.authenticated(await _repo.fetchProfile()));
+    } on ApiException {
+      // Keep the current profile; a lost session is reported through sessionExpired.
     }
   }
 

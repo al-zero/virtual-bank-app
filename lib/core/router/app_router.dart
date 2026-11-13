@@ -16,11 +16,13 @@ import 'package:virtual_bank_app/features/auth/presentation/login_page.dart';
 import 'package:virtual_bank_app/features/auth/presentation/register_page.dart';
 import 'package:virtual_bank_app/features/auth/presentation/reset_password_page.dart';
 import 'package:virtual_bank_app/features/auth/presentation/splash_page.dart';
+import 'package:virtual_bank_app/features/banking/account_details_cubit.dart';
+import 'package:virtual_bank_app/features/banking/account_details_page.dart';
+import 'package:virtual_bank_app/features/banking/data/bank_repository.dart';
 import 'package:virtual_bank_app/features/home/home_cubit.dart';
 import 'package:virtual_bank_app/features/home/home_page.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
 import 'package:virtual_bank_app/features/shell/app_shell.dart';
-import 'package:virtual_bank_app/shared/sample_data.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
 import 'package:virtual_bank_app/features/payments/payments_page.dart';
 import 'package:virtual_bank_app/features/payments/send_money_page.dart';
@@ -57,18 +59,27 @@ GoRouter createRouter(AuthBloc authBloc) {
         case AuthStatus.authenticated:
           return signedOutRoutes.contains(location) ? '/home' : null;
         case AuthStatus.unauthenticated:
-          return signedInRoutes.contains(location) ? '/login' : null;
+          final signedIn = signedInRoutes.contains(location) || location.startsWith('/accounts/');
+          return signedIn ? '/login' : null;
       }
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
-      // Full screen, above the tab bar. `?to=<name>` preselects a saved recipient.
+      // Full screen, above the tab bar. `?from=<account number>` preselects the paying account;
+      // `?to=<account number>` prefills the recipient. Pops with true once money was sent.
       GoRoute(
         path: '/send',
-        builder: (context, state) {
-          final to = state.uri.queryParameters['to'];
-          return SendMoneyPage(recipient: samplePeople.where((p) => p.name == to).firstOrNull);
-        },
+        builder: (context, state) => SendMoneyPage(
+          fromAccountNumber: state.uri.queryParameters['from'],
+          toAccountNumber: state.uri.queryParameters['to'],
+        ),
+      ),
+      GoRoute(
+        path: '/accounts/:number',
+        builder: (context, state) => BlocProvider(
+          create: (ctx) => AccountDetailsCubit(ctx.read<BankRepository>(), state.pathParameters['number']!)..load(),
+          child: const AccountDetailsPage(),
+        ),
       ),
       GoRoute(
         path: '/login',
@@ -115,7 +126,7 @@ GoRouter createRouter(AuthBloc authBloc) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => BlocProvider(
-                  create: (ctx) => HomeCubit(ctx.read<AuthRepository>())..load(),
+                  create: (ctx) => HomeCubit(ctx.read<AuthRepository>(), ctx.read<BankRepository>())..load(),
                   child: const HomePage(),
                 ),
               ),

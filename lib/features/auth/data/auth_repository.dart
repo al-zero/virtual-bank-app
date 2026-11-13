@@ -63,9 +63,4 @@ class AuthRepository {
     final res = await _api.get('/api/v1/me', auth: true);
     return UserProfile.fromJson(res.data as Map<String, dynamic>);
   }
-
-  Future<AccountInfo> fetchAccount() async {
-    final res = await _api.get('/api/v1/accounts/me', auth: true);
-    return AccountInfo.fromJson(res.data as Map<String, dynamic>);
-  }
 }

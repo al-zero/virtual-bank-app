@@ -4,8 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:virtual_bank_app/core/theme/app_colors.dart';
 import 'package:virtual_bank_app/features/auth/data/models.dart';
+import 'package:virtual_bank_app/features/banking/data/bank_models.dart';
+import 'package:virtual_bank_app/features/banking/widgets/transaction_tile.dart';
 import 'package:virtual_bank_app/features/home/home_cubit.dart';
-import 'package:virtual_bank_app/features/home/sample_transactions.dart';
 import 'package:virtual_bank_app/features/home/widgets/spending_insights.dart';
 import 'package:virtual_bank_app/shared/format.dart';
 import 'package:virtual_bank_app/shared/widgets/coming_soon.dart';
@@ -15,7 +16,7 @@ import 'package:virtual_bank_app/shared/widgets/motion.dart';
 import 'package:virtual_bank_app/shared/widgets/user_avatar.dart';
 
 /// Dashboard: greeting, balance card, quick actions and recent activity.
-/// Profile and account are real; quick actions and activity are placeholders for now.
+/// Profile, accounts and activity come from the API; spending insights are still sample data.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -45,7 +46,10 @@ class HomePage extends StatelessWidget {
                   ),
                 );
               case HomeStatus.loaded:
-                return _Dashboard(profile: state.profile!, account: state.account!);
+                if (state.account == null) {
+                  return const Center(child: Text('No account yet. Pull to refresh.'));
+                }
+                return _Dashboard(state: state);
             }
           },
         ),
@@ -55,16 +59,25 @@ class HomePage extends StatelessWidget {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.profile, required this.account});
+  const _Dashboard({required this.state});
 
-  final UserProfile profile;
-  final AccountInfo account;
+  final HomeState state;
 
-  /// Just the latest few; "See all" will open the full list.
+  /// Just the latest few; "See all" opens the account page with the full list.
   static const _recentCount = 3;
 
   @override
   Widget build(BuildContext context) {
+    final profile = state.profile!;
+    final account = state.account!;
+    final cubit = context.read<HomeCubit>();
+    final recent = state.recent.take(_recentCount).toList();
+
+    Future<void> openDetails() async {
+      await context.push('/accounts/${account.accountNumber}');
+      if (context.mounted) await cubit.load();
+    }
+
     return RefreshIndicator(
       onRefresh: () => context.read<HomeCubit>().load(),
       child: ListView(
@@ -72,13 +85,23 @@ class _Dashboard extends StatelessWidget {
         children: [
           FadeSlideIn(child: _Header(profile: profile)),
           const SizedBox(height: 14),
+          if (state.accounts.length > 1 || state.openableCurrencies.isNotEmpty) ...[
+            FadeSlideIn(index: 1, child: _AccountSwitcher(state: state)),
+            const SizedBox(height: 10),
+          ],
           FadeSlideIn(
             index: 1,
             offset: 24,
-            child: _BalanceCard(account: account, tier: profile.tier),
+            child: _BalanceCard(
+              key: ValueKey(account.accountNumber),
+              account: account,
+              tier: profile.tier,
+              recent: state.recent,
+              onOpen: openDetails,
+            ),
           ),
           const SizedBox(height: 16),
-          const FadeSlideIn(index: 2, child: _QuickActions()),
+          FadeSlideIn(index: 2, child: _QuickActions(fromAccount: account.accountNumber)),
           const SizedBox(height: 12),
           const FadeSlideIn(index: 3, child: SectionHeader(title: 'Overview', sample: true)),
           const FadeSlideIn(index: 4, child: SpendingInsights()),
@@ -87,23 +110,38 @@ class _Dashboard extends StatelessWidget {
             index: 5,
             child: SectionHeader(
               title: 'Recent activity',
-              sample: true,
-              action: 'See all',
-              onAction: () => showComingSoon(context, 'Full history'),
+              action: state.recent.isEmpty ? null : 'See all',
+              onAction: openDetails,
             ),
           ),
           FadeSlideIn(
             index: 6,
             child: Card(
               margin: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < _recentCount; i++) ...[
-                    if (i > 0) const Divider(height: 1, indent: 64),
-                    _TransactionTile(tx: sampleTransactions[i]),
-                  ],
-                ],
-              ),
+              child: state.recentError != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: MessageBanner(message: state.recentError!),
+                    )
+                  : recent.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'No activity yet. Money you send or receive shows up here.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        for (final (i, tx) in recent.indexed) ...[
+                          if (i > 0) const Divider(height: 1, indent: 64),
+                          TransactionTile(tx: tx),
+                        ],
+                      ],
+                    ),
             ),
           ),
         ],
@@ -162,10 +200,20 @@ class _Header extends StatelessWidget {
 }
 
 class _BalanceCard extends StatefulWidget {
-  const _BalanceCard({required this.account, required this.tier});
+  const _BalanceCard({
+    super.key,
+    required this.account,
+    required this.tier,
+    required this.recent,
+    required this.onOpen,
+  });
 
-  final AccountInfo account;
+  final Account account;
   final String tier;
+
+  /// Newest first; used for this month's in and out totals.
+  final List<BankTransaction> recent;
+  final VoidCallback onOpen;
 
   @override
   State<_BalanceCard> createState() => _BalanceCardState();
@@ -188,131 +236,139 @@ class _BalanceCardState extends State<_BalanceCard> {
     final active = account.status == 'ACTIVE';
     const onCard = Colors.white;
     final muted = Colors.white.withValues(alpha: 0.75);
-    final moneyIn = sampleTransactions.where((t) => t.isCredit).fold<double>(0, (s, t) => s + t.amount);
-    final moneyOut = sampleTransactions.where((t) => !t.isCredit).fold<double>(0, (s, t) => s - t.amount);
+    final now = DateTime.now();
+    final thisMonth = widget.recent.where((t) {
+      final at = t.createdAt.toLocal();
+      return at.year == now.year && at.month == now.month;
+    });
+    final moneyIn = thisMonth.where((t) => t.isCredit).fold<double>(0, (s, t) => s + t.amount);
+    final moneyOut = thisMonth.where((t) => !t.isCredit).fold<double>(0, (s, t) => s + t.amount);
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(color: AppColors.brandBlue.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 8)),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned(right: -50, top: -50, child: _Ring(size: 160, alpha: 0.10)),
-          const Positioned(right: 60, bottom: -80, child: _Ring(size: 140, alpha: 0.06)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Available balance',
-                        style: text.bodySmall?.copyWith(color: muted),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _StatusPill(label: active ? 'Active' : account.status, ok: active),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: _hidden ? 'Show balance' : 'Hide balance',
-                      color: onCard,
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setState(() => _hidden = !_hidden),
-                      icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
-                    ),
-                  ],
-                ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: FittedBox(
-                    key: ValueKey(_hidden),
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${account.currency} ',
-                            style: text.titleMedium?.copyWith(color: muted),
-                          ),
-                          if (_hidden)
-                            const TextSpan(text: '••••••')
-                          else
-                            // Counts up from zero the first time the card appears.
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.baseline,
-                              baseline: TextBaseline.alphabetic,
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0, end: account.balance),
-                                duration: const Duration(milliseconds: 1100),
-                                curve: Curves.easeOutExpo,
-                                builder: (context, value, _) => Text(
-                                  formatAmount(value),
-                                  style: text.headlineMedium?.copyWith(
-                                    color: onCard,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      style: text.headlineMedium?.copyWith(
-                        color: onCard,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: _copyNumber,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${account.accountNumber} · ${widget.tier}',
-                          style: text.labelMedium?.copyWith(color: muted, letterSpacing: 0.6),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(Icons.copy_rounded, size: 14, color: muted),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                // Sample figures until the transactions API exists.
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Row(
+    return GestureDetector(
+      onTap: widget.onOpen,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: AppColors.brandGradient,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(color: AppColors.brandBlue.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Stack(
+          children: [
+            const Positioned(right: -50, top: -50, child: _Ring(size: 160, alpha: 0.10)),
+            const Positioned(right: 60, bottom: -80, child: _Ring(size: 140, alpha: 0.06)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Expanded(
-                        child: _Flow(label: 'In', amount: moneyIn, icon: Icons.south_west_rounded),
+                      Flexible(
+                        child: Text(
+                          'Available balance',
+                          style: text.bodySmall?.copyWith(color: muted),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: _Flow(label: 'Out', amount: moneyOut, icon: Icons.north_east_rounded),
+                      _StatusPill(label: active ? 'Active' : account.status, ok: active),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: _hidden ? 'Show balance' : 'Hide balance',
+                        color: onCard,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() => _hidden = !_hidden),
+                        icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: FittedBox(
+                      key: ValueKey(_hidden),
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${account.currency} ',
+                              style: text.titleMedium?.copyWith(color: muted),
+                            ),
+                            if (_hidden)
+                              const TextSpan(text: '••••••')
+                            else
+                              // Counts up from zero the first time the card appears.
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.baseline,
+                                baseline: TextBaseline.alphabetic,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0, end: account.balance),
+                                  duration: const Duration(milliseconds: 1100),
+                                  curve: Curves.easeOutExpo,
+                                  builder: (context, value, _) => Text(
+                                    formatAmount(value),
+                                    style: text.headlineMedium?.copyWith(
+                                      color: onCard,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        style: text.headlineMedium?.copyWith(
+                          color: onCard,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: _copyNumber,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${account.accountNumber} · ${widget.tier}',
+                            style: text.labelMedium?.copyWith(color: muted, letterSpacing: 0.6),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(Icons.copy_rounded, size: 14, color: muted),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // Money in and out this month, from the latest activity page.
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _Flow(label: 'In', amount: moneyIn, icon: Icons.south_west_rounded),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _Flow(label: 'Out', amount: moneyOut, icon: Icons.north_east_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -397,7 +453,9 @@ class _StatusPill extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+  const _QuickActions({required this.fromAccount});
+
+  final String fromAccount;
 
   static const _actions = [
     (Icons.north_east_rounded, 'Send'),
@@ -415,7 +473,12 @@ class _QuickActions extends StatelessWidget {
         for (final (icon, label) in _actions)
           Expanded(
             child: Pressable(
-              onTap: () => label == 'Send' ? context.push('/send') : showComingSoon(context, label),
+              onTap: () async {
+                if (label != 'Send') return showComingSoon(context, label);
+                final cubit = context.read<HomeCubit>();
+                final sent = await context.push<bool>('/send?from=$fromAccount');
+                if (sent == true) await cubit.load();
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
@@ -446,39 +509,77 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({required this.tx});
+/// Currency chips above the balance card, plus "Open account" for currencies not held yet.
+class _AccountSwitcher extends StatelessWidget {
+  const _AccountSwitcher({required this.state});
 
-  final SampleTransaction tx;
+  final HomeState state;
 
-  String get _when => switch (tx.daysAgo) {
-    0 => 'Today',
-    1 => 'Yesterday',
-    final d => '$d days ago',
-  };
+  Future<void> _open(BuildContext context) async {
+    final cubit = context.read<HomeCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final currency = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text('Open an account', style: Theme.of(ctx).textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'You can hold one account per currency. Transfers go between accounts in the same currency.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+            ),
+            for (final c in state.openableCurrencies)
+              ListTile(
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: Text('$c account'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(ctx, c),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (currency == null) return;
+    final error = await cubit.openAccount(currency);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(error ?? 'Your $currency account is open.'), behavior: SnackBarBehavior.floating),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final credit = tx.isCredit;
-    final amountColor = credit ? AppSemanticColors.of(context).success : scheme.onSurface;
-
-    return ListTile(
-      dense: true,
-      visualDensity: const VisualDensity(vertical: -1),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-      leading: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
-        child: Icon(tx.icon, color: scheme.onSurfaceVariant, size: 20),
-      ),
-      title: Text(tx.title, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: Text('${tx.category} · $_when', style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-      trailing: Text(
-        '${credit ? '+' : '−'}${formatAmount(tx.amount)}',
-        style: text.titleSmall?.copyWith(color: amountColor),
+    final selected = state.account?.accountNumber;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final a in state.accounts) ...[
+            ChoiceChip(
+              label: Text(a.currency),
+              selected: a.accountNumber == selected,
+              onSelected: (_) => context.read<HomeCubit>().select(a.accountNumber),
+            ),
+            const SizedBox(width: 8),
+          ],
+          if (state.openableCurrencies.isNotEmpty)
+            ActionChip(
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Open account'),
+              onPressed: () => _open(context),
+            ),
+        ],
       ),
     );
   }

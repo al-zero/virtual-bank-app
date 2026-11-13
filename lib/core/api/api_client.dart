@@ -42,8 +42,16 @@ class ApiClient {
     ),
   );
 
-  Future<Response<dynamic>> post(String path, {Object? data, bool auth = false}) => _send(
+  Future<Response<dynamic>> post(String path, {Object? data, bool auth = false, Map<String, String>? headers}) => _send(
     () => dio.post<dynamic>(
+      path,
+      data: data,
+      options: Options(extra: {'auth': auth}, headers: headers),
+    ),
+  );
+
+  Future<Response<dynamic>> put(String path, {Object? data, bool auth = false}) => _send(
+    () => dio.put<dynamic>(
       path,
       data: data,
       options: Options(extra: {'auth': auth}),

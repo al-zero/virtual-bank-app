@@ -4,6 +4,8 @@ import 'package:virtual_bank_app/core/theme/app_colors.dart';
 import 'package:virtual_bank_app/core/theme/theme_cubit.dart';
 import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
 import 'package:virtual_bank_app/features/auth/data/models.dart';
+import 'package:virtual_bank_app/features/payments/recent_recipients.dart';
+import 'package:virtual_bank_app/features/settings/set_pin_sheet.dart';
 import 'package:virtual_bank_app/shared/widgets/app_logo.dart';
 import 'package:virtual_bank_app/shared/widgets/coming_soon.dart';
 import 'package:virtual_bank_app/shared/widgets/motion.dart';
@@ -11,7 +13,7 @@ import 'package:virtual_bank_app/shared/widgets/user_avatar.dart';
 
 /// Profile, security, notification and app preferences.
 ///
-/// Appearance and sign out work today. The other switches and rows are placeholders:
+/// Appearance, the transaction PIN and sign out work today. The other switches and rows are placeholders:
 /// switches only hold their value for this visit and rows show "coming soon" until
 /// the matching backend endpoints exist.
 class SettingsPage extends StatefulWidget {
@@ -34,6 +36,21 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _comingSoon(String feature) => showComingSoon(context, feature);
 
+  Future<void> _editPin(bool pinSet) async {
+    final authBloc = context.read<AuthBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await showSetPinSheet(context, pinSet: pinSet)) return;
+    authBloc.add(const AuthProfileRefreshRequested());
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(pinSet ? 'Transaction PIN changed' : 'Transaction PIN set. You can now send money.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   Future<void> _confirmSignOut() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -50,7 +67,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
     );
-    if (ok == true && mounted) context.read<AuthBloc>().add(const AuthLogoutRequested());
+    if (ok != true || !mounted) return;
+    // Recent recipients belong to this user; the next person on this phone should not see them.
+    await context.read<RecentRecipients>().clear();
+    if (mounted) context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 
   @override
@@ -106,8 +126,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Row(
                   icon: Icons.pin_outlined,
                   title: 'Transaction PIN',
-                  subtitle: 'Not set',
-                  onTap: () => _comingSoon('Transaction PIN'),
+                  subtitle: user?.pinSet == true ? 'Set · tap to change' : 'Not set · needed to send money',
+                  onTap: () => _editPin(user?.pinSet == true),
                 ),
                 _SwitchRow(
                   icon: Icons.fingerprint,

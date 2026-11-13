@@ -10,6 +10,7 @@ class UserProfile extends Equatable {
     required this.tier,
     required this.emailVerified,
     required this.mobileVerified,
+    this.pinSet = false,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -21,6 +22,7 @@ class UserProfile extends Equatable {
     tier: json['tier'] as String,
     emailVerified: json['emailVerified'] as bool,
     mobileVerified: json['mobileVerified'] as bool,
+    pinSet: json['pinSet'] as bool? ?? false,
   );
 
   final int id;
@@ -32,27 +34,9 @@ class UserProfile extends Equatable {
   final bool emailVerified;
   final bool mobileVerified;
 
-  @override
-  List<Object?> get props => [id, fullName, email, mobile, status, tier, emailVerified, mobileVerified];
-}
-
-class AccountInfo extends Equatable {
-  const AccountInfo({required this.accountNumber, required this.currency, required this.status, required this.balance});
-
-  factory AccountInfo.fromJson(Map<String, dynamic> json) => AccountInfo(
-    accountNumber: json['accountNumber'] as String,
-    currency: json['currency'] as String,
-    status: json['status'] as String,
-    balance: (json['balance'] as num).toDouble(),
-  );
-
-  final String accountNumber;
-  final String currency;
-  final String status;
-
-  /// Display only. Money maths always happens on the server.
-  final double balance;
+  /// Whether a transaction PIN exists; transfers need one.
+  final bool pinSet;
 
   @override
-  List<Object?> get props => [accountNumber, currency, status, balance];
+  List<Object?> get props => [id, fullName, email, mobile, status, tier, emailVerified, mobileVerified, pinSet];
 }

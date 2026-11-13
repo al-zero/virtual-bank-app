@@ -7,11 +7,21 @@ import 'package:virtual_bank_app/core/theme/theme_cubit.dart';
 import 'package:virtual_bank_app/core/theme/theme_preferences.dart';
 import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
 import 'package:virtual_bank_app/features/auth/data/auth_repository.dart';
+import 'package:virtual_bank_app/features/banking/data/bank_repository.dart';
+import 'package:virtual_bank_app/features/payments/recent_recipients.dart';
 
 class VirtualBankApp extends StatefulWidget {
-  const VirtualBankApp({super.key, required this.authRepository, required this.themePreferences});
+  const VirtualBankApp({
+    super.key,
+    required this.authRepository,
+    required this.bankRepository,
+    required this.recentRecipients,
+    required this.themePreferences,
+  });
 
   final AuthRepository authRepository;
+  final BankRepository bankRepository;
+  final RecentRecipients recentRecipients;
   final ThemePreferences themePreferences;
 
   @override
@@ -41,8 +51,12 @@ class _VirtualBankAppState extends State<VirtualBankApp> {
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider.value(
-      value: widget.authRepository,
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider.value(value: widget.authRepository),
+        RepositoryProvider.value(value: widget.bankRepository),
+        RepositoryProvider.value(value: widget.recentRecipients),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: _authBloc),

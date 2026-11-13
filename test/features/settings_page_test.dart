@@ -9,6 +9,7 @@ import 'package:virtual_bank_app/core/theme/theme_cubit.dart';
 import 'package:virtual_bank_app/core/theme/theme_preferences.dart';
 import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
 import 'package:virtual_bank_app/features/auth/data/models.dart';
+import 'package:virtual_bank_app/features/payments/recent_recipients.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
@@ -39,12 +40,15 @@ void main() {
     when(() => authBloc.state).thenReturn(const AuthState.authenticated(_user));
   });
 
-  Widget wrap() => MultiBlocProvider(
-    providers: [
-      BlocProvider<ThemeCubit>.value(value: cubit),
-      BlocProvider<AuthBloc>.value(value: authBloc),
-    ],
-    child: MaterialApp(theme: AppTheme.light(), home: const SettingsPage()),
+  Widget wrap() => RepositoryProvider.value(
+    value: RecentRecipients(prefs),
+    child: MultiBlocProvider(
+      providers: [
+        BlocProvider<ThemeCubit>.value(value: cubit),
+        BlocProvider<AuthBloc>.value(value: authBloc),
+      ],
+      child: MaterialApp(theme: AppTheme.light(), home: const SettingsPage()),
+    ),
   );
 
   testWidgets('shows the signed-in profile', (tester) async {
@@ -81,7 +85,8 @@ void main() {
     expect(prefs.getString('theme_mode'), 'dark');
   });
 
-  testWidgets('sign out asks for confirmation, then logs out', (tester) async {
+  testWidgets('sign out asks for confirmation, then logs out and forgets recent recipients', (tester) async {
+    await prefs.setString('recent_recipients', '[]');
     await tester.pumpWidget(wrap());
 
     final signOut = find.widgetWithText(OutlinedButton, 'Sign out');
@@ -94,5 +99,6 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => authBloc.add(const AuthLogoutRequested())).called(1);
+    expect(prefs.getString('recent_recipients'), isNull);
   });
 }

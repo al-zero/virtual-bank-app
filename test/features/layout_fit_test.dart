@@ -8,6 +8,7 @@ import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
 import 'package:virtual_bank_app/features/auth/bloc/login_bloc.dart';
 import 'package:virtual_bank_app/features/auth/data/models.dart';
 import 'package:virtual_bank_app/features/auth/presentation/login_page.dart';
+import 'package:virtual_bank_app/features/banking/data/bank_models.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
 import 'package:virtual_bank_app/features/home/home_cubit.dart';
 import 'package:virtual_bank_app/features/home/home_page.dart';
@@ -31,7 +32,35 @@ const _profile = UserProfile(
   mobileVerified: true,
 );
 
-const _account = AccountInfo(accountNumber: '1000234567', currency: 'USD', status: 'ACTIVE', balance: 1234567.89);
+const _accounts = [
+  Account(accountNumber: '1000234567', currency: 'USD', status: 'ACTIVE', balance: 1234567.89),
+  Account(accountNumber: '1000876543', currency: 'ZWG', status: 'ACTIVE', balance: 50),
+];
+
+final _recent = [
+  BankTransaction(
+    reference: 'TRF-1',
+    type: 'TRANSFER',
+    isCredit: false,
+    amount: 120,
+    balanceAfter: 1234567.89,
+    counterpartyName: 'Tariro C.',
+    counterpartyAccount: '******4567',
+    description: 'A rather long note about what this payment was for',
+    createdAt: DateTime.now().toUtc(),
+  ),
+  BankTransaction(
+    reference: 'FND-1',
+    type: 'FUNDING',
+    isCredit: true,
+    amount: 1234687.89,
+    balanceAfter: 1234687.89,
+    counterpartyName: 'Virtual Bank',
+    counterpartyAccount: null,
+    description: null,
+    createdAt: DateTime.now().toUtc(),
+  ),
+];
 
 /// A small phone (iPhone SE size) in both themes: if it fits here it fits on bigger screens.
 Future<void> _smallPhone(WidgetTester tester) async {
@@ -45,9 +74,15 @@ void main() {
     testWidgets('dashboard lays out without overflow on a small phone (dark: $dark)', (tester) async {
       await _smallPhone(tester);
       final cubit = MockHomeCubit();
-      when(
-        () => cubit.state,
-      ).thenReturn(const HomeState(status: HomeStatus.loaded, profile: _profile, account: _account));
+      when(() => cubit.state).thenReturn(
+        HomeState(
+          status: HomeStatus.loaded,
+          profile: _profile,
+          accounts: _accounts,
+          selected: _accounts.first.accountNumber,
+          recent: _recent,
+        ),
+      );
 
       await tester.pumpWidget(
         BlocProvider<HomeCubit>.value(
@@ -59,14 +94,12 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Finish setting up'), findsNothing);
       expect(find.text('Send again'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('Overview'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(find.text('Overview'), 200, scrollable: find.byType(Scrollable).first);
       await tester.scrollUntilVisible(find.text('Recent activity'), 200, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('To Tariro C.'), findsOneWidget);
+      expect(find.text('Top up'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
