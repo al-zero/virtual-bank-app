@@ -51,6 +51,32 @@ void main() {
     ),
   );
 
+  testWidgets('only operators see the PayPal account row', (tester) async {
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    expect(find.text('PayPal account'), findsNothing);
+
+    when(() => authBloc.state).thenReturn(
+      const AuthState.authenticated(
+        UserProfile(
+          id: 1,
+          fullName: 'Rudo Moyo',
+          email: 'rudo@example.com',
+          mobile: '+263771234567',
+          status: 'ACTIVE',
+          tier: 'BASIC',
+          emailVerified: true,
+          mobileVerified: true,
+          operator: true,
+        ),
+      ),
+    );
+    await tester.pumpWidget(Container());
+    await tester.pumpWidget(wrap());
+    await tester.pumpAndSettle();
+    expect(find.text('PayPal account'), findsOneWidget);
+  });
+
   testWidgets('shows the signed-in profile', (tester) async {
     await tester.pumpWidget(wrap());
 

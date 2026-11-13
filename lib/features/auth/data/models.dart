@@ -11,6 +11,7 @@ class UserProfile extends Equatable {
     required this.emailVerified,
     required this.mobileVerified,
     this.pinSet = false,
+    this.operator = false,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -23,6 +24,7 @@ class UserProfile extends Equatable {
     emailVerified: json['emailVerified'] as bool,
     mobileVerified: json['mobileVerified'] as bool,
     pinSet: json['pinSet'] as bool? ?? false,
+    operator: json['operator'] as bool? ?? false,
   );
 
   final int id;
@@ -37,6 +39,20 @@ class UserProfile extends Equatable {
   /// Whether a transaction PIN exists; transfers need one.
   final bool pinSet;
 
+  /// Bank operator: sees operator views such as the bank's PayPal account.
+  final bool operator;
+
   @override
-  List<Object?> get props => [id, fullName, email, mobile, status, tier, emailVerified, mobileVerified, pinSet];
+  List<Object?> get props => [
+    id,
+    fullName,
+    email,
+    mobile,
+    status,
+    tier,
+    emailVerified,
+    mobileVerified,
+    pinSet,
+    operator,
+  ];
 }

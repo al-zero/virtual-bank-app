@@ -66,6 +66,45 @@ class BankRepository {
     return TransferResult.fromJson(res.data as Map<String, dynamic>);
   }
 
+  /// Operators only: the bank's account at [rail] over the last [days] days.
+  Future<RailAccount> railAccount(String rail, {int days = 30}) async {
+    final res = await _api.get('/api/v1/admin/rails/${_path(rail)}/account', query: {'days': days}, auth: true);
+    return RailAccount.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<List<PaymentRail>> rails() async {
+    final res = await _api.get('/api/v1/rails', auth: true);
+    return [for (final r in res.data as List) PaymentRail.fromJson(r as Map<String, dynamic>)];
+  }
+
+  /// Starts a top-up. Reuse [idempotencyKey] when retrying, so a retry returns the first top-up.
+  Future<TopUp> startTopUp({
+    required String accountNumber,
+    required String amount,
+    required String rail,
+    required String idempotencyKey,
+  }) async {
+    final res = await _api.post(
+      '/api/v1/topups',
+      auth: true,
+      headers: {'Idempotency-Key': idempotencyKey},
+      // MOBILE: after paying, the API sends the browser back into this app (vbank://app/topup/<id>).
+      data: {'accountNumber': accountNumber, 'amount': num.parse(amount), 'rail': rail, 'client': 'MOBILE'},
+    );
+    return TopUp.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<TopUp> topUp(String id) async {
+    final res = await _api.get('/api/v1/topups/${_path(id)}', auth: true);
+    return TopUp.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  /// Finishes an approved top-up (captures with the provider). Safe to repeat; returns the current state.
+  Future<TopUp> captureTopUp(String id) async {
+    final res = await _api.post('/api/v1/topups/${_path(id)}/capture', auth: true);
+    return TopUp.fromJson(res.data as Map<String, dynamic>);
+  }
+
   /// Sets the PIN the first time and changes it afterwards. The password confirms it is the owner.
   Future<void> setPin({required String password, required String pin}) =>
       _api.put('/api/v1/me/pin', data: {'password': password, 'pin': pin}, auth: true);

@@ -68,15 +68,34 @@ class _Loaded extends StatelessWidget {
           children: [
             _Summary(account: account),
             const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: account.isActive
-                  ? () async {
-                      final sent = await context.push<bool>('/send?from=${account.accountNumber}');
-                      if (sent == true) await cubit.load();
-                    }
-                  : null,
-              icon: const Icon(Icons.north_east_rounded),
-              label: Text('Send ${account.currency}'),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: account.isActive
+                        ? () async {
+                            final added = await context.push<bool>('/add-money?account=${account.accountNumber}');
+                            if (added == true) await cubit.load();
+                          }
+                        : null,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add money'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: account.isActive
+                        ? () async {
+                            final sent = await context.push<bool>('/send?from=${account.accountNumber}');
+                            if (sent == true) await cubit.load();
+                          }
+                        : null,
+                    icon: const Icon(Icons.north_east_rounded),
+                    label: const Text('Send'),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             _Limits(limits: details.limits, currency: account.currency),

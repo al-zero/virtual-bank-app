@@ -33,6 +33,16 @@ String bankErrorText(Object error) {
       return 'Check the account number.';
     case 'RECIPIENT_INACTIVE':
       return "This account can't receive money now.";
+    case 'RAIL_UNAVAILABLE':
+      return "PayPal isn't responding. Try again shortly.";
+    case 'OPERATOR_ONLY':
+      return 'Only bank operators can see this.';
+    case 'RAIL_NOT_AVAILABLE':
+      return 'That payment method is off right now.';
+    case 'TOPUP_LIMIT':
+    case 'RAIL_CURRENCY':
+    case 'RAIL_REJECTED':
+      return e.message;
     case 'CONCURRENT_UPDATE':
       return 'Busy. Please try again.';
     case 'IDEMPOTENCY_KEY_REUSED':

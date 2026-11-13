@@ -474,10 +474,15 @@ class _QuickActions extends StatelessWidget {
           Expanded(
             child: Pressable(
               onTap: () async {
-                if (label != 'Send') return showComingSoon(context, label);
+                final route = switch (label) {
+                  'Send' => '/send?from=$fromAccount',
+                  'Top up' => '/add-money?account=$fromAccount',
+                  _ => null,
+                };
+                if (route == null) return showComingSoon(context, label);
                 final cubit = context.read<HomeCubit>();
-                final sent = await context.push<bool>('/send?from=$fromAccount');
-                if (sent == true) await cubit.load();
+                final changed = await context.push<bool>(route);
+                if (changed == true) await cubit.load();
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),

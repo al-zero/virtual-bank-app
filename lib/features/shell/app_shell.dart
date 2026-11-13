@@ -235,6 +235,8 @@ void _showMoveMoneySheet(BuildContext context) {
                       Navigator.pop(sheetContext);
                       if (title == 'Send') {
                         context.push('/send');
+                      } else if (title == 'Top up') {
+                        context.push('/add-money');
                       } else {
                         showComingSoon(context, title);
                       }

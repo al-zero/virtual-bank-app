@@ -190,3 +190,219 @@ class TransferResult extends Equatable {
   @override
   List<Object?> get props => [reference, status, currency, amount, recipientName, balanceAfter, createdAt];
 }
+
+/// A payment provider the API has switched on (GET /rails).
+class PaymentRail extends Equatable {
+  const PaymentRail({
+    required this.code,
+    required this.name,
+    required this.canPayIn,
+    required this.canPayOut,
+    required this.currencies,
+    required this.simulated,
+  });
+
+  factory PaymentRail.fromJson(Map<String, dynamic> json) => PaymentRail(
+    code: json['code'] as String,
+    name: json['name'] as String,
+    canPayIn: json['canPayIn'] as bool,
+    canPayOut: json['canPayOut'] as bool,
+    currencies: [for (final c in json['currencies'] as List) c as String],
+    simulated: json['simulated'] as bool? ?? false,
+  );
+
+  final String code;
+  final String name;
+  final bool canPayIn;
+  final bool canPayOut;
+  final List<String> currencies;
+
+  /// Moves no real money (local development only).
+  final bool simulated;
+
+  bool canTopUp(String currency) => canPayIn && currencies.contains(currency);
+
+  @override
+  List<Object?> get props => [code, name, canPayIn, canPayOut, currencies, simulated];
+}
+
+enum TopUpStatus {
+  created,
+  completed,
+  failed,
+  cancelled;
+
+  static TopUpStatus parse(String s) => switch (s) {
+    'COMPLETED' => completed,
+    'FAILED' => failed,
+    'CANCELLED' => cancelled,
+    _ => created,
+  };
+
+  bool get isFinal => this != created;
+}
+
+class TopUp extends Equatable {
+  const TopUp({
+    required this.id,
+    required this.rail,
+    required this.railName,
+    required this.simulated,
+    required this.status,
+    required this.amount,
+    required this.currency,
+    required this.accountNumber,
+    this.approvalUrl,
+    this.reference,
+    this.failureReason,
+  });
+
+  factory TopUp.fromJson(Map<String, dynamic> json) => TopUp(
+    id: json['id'] as String,
+    rail: json['rail'] as String,
+    railName: json['railName'] as String,
+    simulated: json['simulated'] as bool? ?? false,
+    status: TopUpStatus.parse(json['status'] as String),
+    amount: _money(json['amount']),
+    currency: json['currency'] as String,
+    accountNumber: json['accountNumber'] as String,
+    approvalUrl: json['approvalUrl'] as String?,
+    reference: json['reference'] as String?,
+    failureReason: json['failureReason'] as String?,
+  );
+
+  final String id;
+  final String rail;
+  final String railName;
+  final bool simulated;
+  final TopUpStatus status;
+  final double amount;
+  final String currency;
+  final String accountNumber;
+
+  /// Where the user approves the payment; only while [TopUpStatus.created].
+  final String? approvalUrl;
+
+  /// Ledger reference once completed.
+  final String? reference;
+  final String? failureReason;
+
+  @override
+  List<Object?> get props => [id, status, amount, currency, approvalUrl, reference, failureReason];
+}
+
+/// Operators only: the bank's own account at a payment provider, set against our ledger.
+class RailAccount extends Equatable {
+  const RailAccount({
+    required this.name,
+    required this.asOf,
+    required this.days,
+    required this.ledger,
+    required this.transactions,
+    required this.openTopUps,
+    required this.warnings,
+  });
+
+  factory RailAccount.fromJson(Map<String, dynamic> json) => RailAccount(
+    name: json['name'] as String,
+    asOf: DateTime.parse(json['asOf'] as String),
+    days: (json['days'] as num).toInt(),
+    ledger: [for (final l in json['ledger'] as List) LedgerCheck.fromJson(l as Map<String, dynamic>)],
+    transactions: [
+      for (final t in json['transactions'] as List) ProviderTransaction.fromJson(t as Map<String, dynamic>),
+    ],
+    openTopUps: (json['openTopUps'] as num).toInt(),
+    warnings: [for (final w in json['warnings'] as List) w as String],
+  );
+
+  final String name;
+  final DateTime asOf;
+  final int days;
+  final List<LedgerCheck> ledger;
+  final List<ProviderTransaction> transactions;
+  final int openTopUps;
+  final List<String> warnings;
+
+  @override
+  List<Object?> get props => [name, asOf, ledger, transactions, openTopUps, warnings];
+}
+
+/// Both figures are for [asOf], the provider's report time: [expected] is our ledger then, [reported] the provider
+/// then. [expectedNow] is the ledger today, including payments the provider has not reported yet.
+class LedgerCheck extends Equatable {
+  const LedgerCheck({
+    required this.currency,
+    required this.expected,
+    required this.expectedNow,
+    this.reported,
+    this.difference,
+    this.asOf,
+  });
+
+  factory LedgerCheck.fromJson(Map<String, dynamic> json) => LedgerCheck(
+    currency: json['currency'] as String,
+    expected: _money(json['expected']),
+    expectedNow: _money(json['expectedNow'] ?? json['expected']),
+    reported: (json['reported'] as num?)?.toDouble(),
+    difference: (json['difference'] as num?)?.toDouble(),
+    asOf: json['asOf'] == null ? null : DateTime.parse(json['asOf'] as String),
+  );
+
+  final String currency;
+  final double expected;
+  final double expectedNow;
+  final double? reported;
+  final double? difference;
+  final DateTime? asOf;
+
+  @override
+  List<Object?> get props => [currency, expected, reported, difference];
+}
+
+class ProviderTransaction extends Equatable {
+  const ProviderTransaction({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.currency,
+    this.amount,
+    this.fee,
+    this.payerName,
+    this.payerEmail,
+    this.at,
+    this.topUpStatus,
+  });
+
+  factory ProviderTransaction.fromJson(Map<String, dynamic> json) {
+    final match = json['matchedTopUp'] as Map<String, dynamic>?;
+    final at = json['at'] as String?;
+    return ProviderTransaction(
+      id: json['id'] as String,
+      type: json['type'] as String,
+      status: json['status'] as String,
+      currency: json['currency'] as String,
+      amount: (json['amount'] as num?)?.toDouble(),
+      fee: (json['fee'] as num?)?.toDouble(),
+      payerName: json['payerName'] as String?,
+      payerEmail: json['payerEmail'] as String?,
+      at: at == null ? null : DateTime.parse(at),
+      topUpStatus: match == null ? null : TopUpStatus.parse(match['status'] as String),
+    );
+  }
+
+  final String id;
+  final String type;
+  final String status;
+  final String currency;
+  final double? amount;
+  final double? fee;
+  final String? payerName;
+  final String? payerEmail;
+  final DateTime? at;
+
+  /// Status of our top-up this payment belongs to; null when it is not a top-up.
+  final TopUpStatus? topUpStatus;
+
+  @override
+  List<Object?> get props => [id, type, status, amount, fee, at, topUpStatus];
+}

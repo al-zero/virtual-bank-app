@@ -21,7 +21,9 @@ import 'package:virtual_bank_app/features/banking/account_details_page.dart';
 import 'package:virtual_bank_app/features/banking/data/bank_repository.dart';
 import 'package:virtual_bank_app/features/home/home_cubit.dart';
 import 'package:virtual_bank_app/features/home/home_page.dart';
+import 'package:virtual_bank_app/features/ops/paypal_account_page.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
+import 'package:virtual_bank_app/features/topup/add_money_page.dart';
 import 'package:virtual_bank_app/features/shell/app_shell.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
 import 'package:virtual_bank_app/features/payments/payments_page.dart';
@@ -44,7 +46,7 @@ class GoRouterRefreshStream extends ChangeNotifier {
 
 GoRouter createRouter(AuthBloc authBloc) {
   const signedOutRoutes = {'/login', '/register', '/activate', '/forgot', '/reset'};
-  const signedInRoutes = {'/home', '/payments', '/cards', '/settings', '/send'};
+  const signedInRoutes = {'/home', '/payments', '/cards', '/settings', '/send', '/add-money', '/operations/paypal'};
 
   return GoRouter(
     initialLocation: '/splash',
@@ -59,7 +61,8 @@ GoRouter createRouter(AuthBloc authBloc) {
         case AuthStatus.authenticated:
           return signedOutRoutes.contains(location) ? '/home' : null;
         case AuthStatus.unauthenticated:
-          final signedIn = signedInRoutes.contains(location) || location.startsWith('/accounts/');
+          final signedIn =
+              signedInRoutes.contains(location) || location.startsWith('/accounts/') || location.startsWith('/topup/');
           return signedIn ? '/login' : null;
       }
     },
@@ -73,6 +76,18 @@ GoRouter createRouter(AuthBloc authBloc) {
           fromAccountNumber: state.uri.queryParameters['from'],
           toAccountNumber: state.uri.queryParameters['to'],
         ),
+      ),
+      // `?account=<account number>` preselects the account to top up. Pops with true once money was added.
+      GoRoute(
+        path: '/add-money',
+        builder: (context, state) => AddMoneyPage(accountNumber: state.uri.queryParameters['account']),
+      ),
+      // Operators only (the API refuses others): the bank's PayPal business account.
+      GoRoute(path: '/operations/paypal', builder: (context, state) => const PayPalAccountPage()),
+      // Back from a payment provider (vbank://app/topup/<id>): show how the top-up went.
+      GoRoute(
+        path: '/topup/:id',
+        builder: (context, state) => AddMoneyPage(resumeTopUpId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/accounts/:number',

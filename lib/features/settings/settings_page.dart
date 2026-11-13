@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:virtual_bank_app/core/theme/app_colors.dart';
 import 'package:virtual_bank_app/core/theme/theme_cubit.dart';
 import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
@@ -114,6 +115,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Row(icon: Icons.account_balance_outlined, title: 'Statements', onTap: () => _comingSoon('Statements')),
               ],
             ),
+            if (user?.operator == true) ...[
+              _SectionLabel('Operations', index: 2),
+              _Group(
+                index: 2,
+                children: [
+                  _Row(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'PayPal account',
+                    subtitle: "The bank's PayPal balance and payments",
+                    onTap: () => context.push('/operations/paypal'),
+                  ),
+                ],
+              ),
+            ],
             _SectionLabel('Security', index: 2),
             _Group(
               index: 2,

@@ -16,7 +16,8 @@ class TransactionTile extends StatelessWidget {
   final DateTime? now;
 
   String get _title {
-    if (tx.type == 'FUNDING') return 'Top up';
+    if (tx.type == 'FUNDING') return 'Test funding';
+    if (tx.type == 'PAYIN') return 'Top up · ${tx.counterpartyName}';
     return tx.isCredit ? 'From ${tx.counterpartyName}' : 'To ${tx.counterpartyName}';
   }
 
@@ -26,7 +27,7 @@ class TransactionTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final credit = tx.isCredit;
     final amountColor = credit ? AppSemanticColors.of(context).success : scheme.onSurface;
-    final icon = tx.type == 'FUNDING'
+    final icon = tx.type == 'FUNDING' || tx.type == 'PAYIN'
         ? Icons.add_rounded
         : credit
         ? Icons.south_west_rounded
