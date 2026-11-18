@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:virtual_bank_app/features/auth/bloc/auth_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:virtual_bank_app/core/theme/app_colors.dart';
 import 'package:virtual_bank_app/features/banking/data/bank_errors.dart';
@@ -12,6 +13,7 @@ import 'package:virtual_bank_app/features/banking/data/bank_repository.dart';
 import 'package:virtual_bank_app/shared/format.dart';
 import 'package:virtual_bank_app/shared/widgets/motion.dart';
 import 'package:virtual_bank_app/shared/widgets/num_keypad.dart';
+import 'package:virtual_bank_app/shared/widgets/rail_badge.dart';
 import 'package:virtual_bank_app/shared/widgets/success_mark.dart';
 
 /// Opens a provider page outside the app. Injectable for tests.
@@ -52,6 +54,9 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
   String? _error;
   TopUp? _topUp;
 
+  /// The number to charge on phone rails (EcoCash), prefilled with the profile's mobile.
+  final _payer = TextEditingController();
+
   /// Same key while the details are unchanged, so a double tap or retry cannot open two top-ups.
   String? _idempotencyKey;
   String _keyFor = '';
@@ -62,12 +67,18 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    try {
+      _payer.text = context.read<AuthBloc>().state.user?.mobile ?? '';
+    } on ProviderNotFoundException {
+      // Opened without the signed-in shell (tests): the user types the number.
+    }
     _load();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _payer.dispose();
     super.dispose();
   }
 
@@ -124,7 +135,11 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
 
   double get _amount => double.tryParse(_raw) ?? 0;
 
-  bool get _canStart => _account != null && _rail != null && _amount >= 1 && !_busy;
+  bool get _onPhone => _rail?.approvesOnPhone ?? false;
+  String? get _payerNumber => normalizeMsisdn(_payer.text);
+
+  bool get _canStart =>
+      _account != null && _rail != null && _amount >= 1 && !_busy && (!_onPhone || _payerNumber != null);
 
   void _selectAccount(Account a) {
     setState(() {
@@ -159,7 +174,8 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
     final rail = _rail;
     final account = _account;
     if (!_canStart || rail == null || account == null) return;
-    final fingerprint = '${account.accountNumber}|${rail.code}|$_raw';
+    final payer = _onPhone ? _payerNumber : null;
+    final fingerprint = '${account.accountNumber}|${rail.code}|$_raw|$payer';
     if (fingerprint != _keyFor || _idempotencyKey == null) {
       _idempotencyKey = BankRepository.newIdempotencyKey();
       _keyFor = fingerprint;
@@ -174,6 +190,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
         amount: _raw,
         rail: rail.code,
         idempotencyKey: _idempotencyKey!,
+        payer: payer,
       );
       if (!mounted) return;
       setState(() {
@@ -184,7 +201,8 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
       // The simulated rail needs no approval: finish straight away.
       if (rail.simulated) return _check();
       _go(_Step.waiting);
-      await _openProvider();
+      // Phone rails: the customer approves with their PIN on the phone, there is no page to open.
+      if (t.approvalUrl != null) await _openProvider();
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -271,6 +289,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
       body = switch (_step) {
         _Step.form => _form(context),
         _Step.waiting => _Waiting(
+          payer: _onPhone ? _payerNumber : null,
           topUp: _topUp!,
           busy: _busy,
           error: _error,
@@ -347,6 +366,21 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
                   onTap: () => setState(() => _railCode = r.code),
                 ),
               ),
+          if (_onPhone)
+            TextField(
+              controller: _payer,
+              keyboardType: TextInputType.phone,
+              onChanged: (_) => setState(() => _error = null),
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: '${_rail!.name} number',
+                hintText: '077 123 4567',
+                prefixIcon: const Icon(Icons.phone_android_rounded),
+                errorText: _payer.text.trim().isNotEmpty && _payerNumber == null
+                    ? 'Enter a Zimbabwe mobile number'
+                    : null,
+              ),
+            ),
           const Spacer(),
           Center(
             child: FittedBox(
@@ -410,7 +444,13 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
             onPressed: _canStart ? _start : null,
             child: _busy
                 ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : Text(_rail == null || _rail!.simulated ? 'Add money' : 'Continue to ${_rail!.name}'),
+                : Text(
+                    _rail == null || _rail!.simulated
+                        ? 'Add money'
+                        : _onPhone
+                        ? 'Pay with ${_rail!.name}'
+                        : 'Continue to ${_rail!.name}',
+                  ),
           ),
         ],
       ),
@@ -429,7 +469,6 @@ class _MethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final paypal = rail.code == 'PAYPAL';
     return Material(
       color: selected ? scheme.primaryContainer.withValues(alpha: 0.45) : Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
@@ -443,21 +482,7 @@ class _MethodTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: paypal ? const Color(0xFF003087) : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: paypal
-                    ? const Text(
-                        'P',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
-                      )
-                    : Icon(Icons.science_outlined, size: 20, color: scheme.onSurfaceVariant),
-              ),
+              RailBadge(code: rail.code),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -465,7 +490,11 @@ class _MethodTile extends StatelessWidget {
                   children: [
                     Text(rail.name, style: text.titleSmall),
                     Text(
-                      rail.simulated ? 'Test only · no real money' : 'Pay in your browser',
+                      rail.simulated
+                          ? 'Test only · no real money'
+                          : rail.approvesOnPhone
+                          ? 'Approve with your PIN on your phone'
+                          : 'Pay in your browser',
                       style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
@@ -485,6 +514,7 @@ class _MethodTile extends StatelessWidget {
 
 class _Waiting extends StatelessWidget {
   const _Waiting({
+    this.payer,
     required this.topUp,
     required this.busy,
     required this.error,
@@ -497,6 +527,9 @@ class _Waiting extends StatelessWidget {
   final bool busy;
   final String? error;
   final VoidCallback onOpen;
+
+  /// Set for phone rails: the number that gets the PIN prompt.
+  final String? payer;
   final VoidCallback onCheck;
   final VoidCallback onCancel;
 
@@ -520,13 +553,15 @@ class _Waiting extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            'Finish in ${topUp.railName}',
+            payer != null ? 'Approve on your phone' : 'Finish in ${topUp.railName}',
             textAlign: TextAlign.center,
             style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
-            '${topUp.currency} ${formatAmount(topUp.amount)} · you\'ll come back here after paying',
+            payer != null
+                ? 'Enter your ${topUp.railName} PIN on ${formatMsisdn(payer!)} when it asks'
+                : '${topUp.currency} ${formatAmount(topUp.amount)} · you\'ll come back here after paying',
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
@@ -543,10 +578,10 @@ class _Waiting extends StatelessWidget {
             onPressed: busy ? null : onCheck,
             child: busy
                 ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                : const Text("I've paid"),
+                : Text(payer != null ? "I've approved" : "I've paid"),
           ),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: onOpen, child: Text('Open ${topUp.railName} again')),
+          if (payer == null) OutlinedButton(onPressed: onOpen, child: Text('Open ${topUp.railName} again')),
           TextButton(onPressed: onCancel, child: const Text('Cancel')),
         ],
       ),

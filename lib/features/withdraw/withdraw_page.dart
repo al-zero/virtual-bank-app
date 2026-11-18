@@ -12,6 +12,7 @@ import 'package:virtual_bank_app/features/banking/data/bank_repository.dart';
 import 'package:virtual_bank_app/features/payments/pin_sheet.dart';
 import 'package:virtual_bank_app/shared/format.dart';
 import 'package:virtual_bank_app/shared/widgets/num_keypad.dart';
+import 'package:virtual_bank_app/shared/widgets/rail_badge.dart';
 import 'package:virtual_bank_app/shared/widgets/success_mark.dart';
 
 enum _Step { details, amount, review, result }
@@ -114,6 +115,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
 
   PaymentRail? get _rail => _methods.where((r) => r.code == _railCode).firstOrNull;
   bool get _wantsEmail => _rail?.payoutDestination == 'EMAIL';
+  bool get _wantsPhone => _rail?.payoutDestination == 'PHONE';
   String get _dest => _destination.text.trim();
   double get _amount => double.tryParse(_raw) ?? 0;
   String get _currency => _account?.currency ?? '';
@@ -121,6 +123,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
   String? get _destinationProblem {
     if (_dest.isEmpty) return null;
     if (_wantsEmail && !_email.hasMatch(_dest)) return 'Enter a valid email address';
+    if (_wantsPhone && normalizeMsisdn(_dest) == null) return 'Enter a Zimbabwe mobile number';
     return null;
   }
 
@@ -327,13 +330,31 @@ class _WithdrawPageState extends State<WithdrawPage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _destination,
-                  keyboardType: _wantsEmail ? TextInputType.emailAddress : TextInputType.text,
+                  keyboardType: _wantsEmail
+                      ? TextInputType.emailAddress
+                      : _wantsPhone
+                      ? TextInputType.phone
+                      : TextInputType.text,
                   autocorrect: false,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    labelText: _wantsEmail ? 'PayPal email' : 'Where to',
-                    hintText: _wantsEmail ? 'name@example.com' : 'e.g. EcoCash +263 77 123 4567',
-                    prefixIcon: Icon(_wantsEmail ? Icons.alternate_email_rounded : Icons.place_outlined),
+                    labelText: _wantsEmail
+                        ? 'PayPal email'
+                        : _wantsPhone
+                        ? '${rail.name} number'
+                        : 'Where to',
+                    hintText: _wantsEmail
+                        ? 'name@example.com'
+                        : _wantsPhone
+                        ? '077 123 4567'
+                        : 'e.g. EcoCash +263 77 123 4567',
+                    prefixIcon: Icon(
+                      _wantsEmail
+                          ? Icons.alternate_email_rounded
+                          : _wantsPhone
+                          ? Icons.phone_android_rounded
+                          : Icons.place_outlined,
+                    ),
                     errorText: _destinationProblem,
                   ),
                 ),
@@ -505,7 +526,6 @@ class _MethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final paypal = rail.code == 'PAYPAL';
     return Material(
       color: selected ? scheme.primaryContainer.withValues(alpha: 0.45) : Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
@@ -519,21 +539,7 @@ class _MethodTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: paypal ? const Color(0xFF003087) : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: paypal
-                    ? const Text(
-                        'P',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic),
-                      )
-                    : Icon(Icons.science_outlined, size: 20, color: scheme.onSurfaceVariant),
-              ),
+              RailBadge(code: rail.code),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -541,7 +547,11 @@ class _MethodTile extends StatelessWidget {
                   children: [
                     Text(rail.name, style: text.titleSmall),
                     Text(
-                      rail.simulated ? 'No real money is sent' : 'To a PayPal account email',
+                      rail.simulated
+                          ? 'No real money is sent'
+                          : rail.payoutDestination == 'PHONE'
+                          ? 'To a ${rail.name} number'
+                          : 'To a ${rail.name} account email',
                       style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],

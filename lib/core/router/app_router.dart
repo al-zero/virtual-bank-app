@@ -24,6 +24,7 @@ import 'package:virtual_bank_app/features/home/home_page.dart';
 import 'package:virtual_bank_app/features/ops/paypal_account_page.dart';
 import 'package:virtual_bank_app/features/settings/settings_page.dart';
 import 'package:virtual_bank_app/features/topup/add_money_page.dart';
+import 'package:virtual_bank_app/features/move/move_page.dart';
 import 'package:virtual_bank_app/features/withdraw/withdraw_page.dart';
 import 'package:virtual_bank_app/features/shell/app_shell.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
@@ -46,7 +47,13 @@ class GoRouterRefreshStream extends ChangeNotifier {
 }
 
 GoRouter createRouter(AuthBloc authBloc) {
-  const signedOutRoutes = {'/login', '/register', '/activate', '/forgot', '/reset'};
+  const signedOutRoutes = {
+    '/login',
+    '/register',
+    '/activate',
+    '/forgot',
+    '/reset',
+  };
   const signedInRoutes = {
     '/home',
     '/payments',
@@ -55,6 +62,7 @@ GoRouter createRouter(AuthBloc authBloc) {
     '/send',
     '/add-money',
     '/withdraw',
+    '/move',
     '/operations/paypal',
   };
 
@@ -72,7 +80,10 @@ GoRouter createRouter(AuthBloc authBloc) {
           return signedOutRoutes.contains(location) ? '/home' : null;
         case AuthStatus.unauthenticated:
           final signedIn =
-              signedInRoutes.contains(location) || location.startsWith('/accounts/') || location.startsWith('/topup/');
+              signedInRoutes.contains(location) ||
+              location.startsWith('/accounts/') ||
+              location.startsWith('/topup/') ||
+              location.startsWith('/move/');
           return signedIn ? '/login' : null;
       }
     },
@@ -90,43 +101,65 @@ GoRouter createRouter(AuthBloc authBloc) {
       // `?account=<account number>` preselects the account to top up. Pops with true once money was added.
       GoRoute(
         path: '/add-money',
-        builder: (context, state) => AddMoneyPage(accountNumber: state.uri.queryParameters['account']),
+        builder: (context, state) =>
+            AddMoneyPage(accountNumber: state.uri.queryParameters['account']),
       ),
       // `?account=<account number>` preselects the account. Pops with true when money left the account.
       GoRoute(
         path: '/withdraw',
-        builder: (context, state) => WithdrawPage(accountNumber: state.uri.queryParameters['account']),
+        builder: (context, state) =>
+            WithdrawPage(accountNumber: state.uri.queryParameters['account']),
+      ),
+      // From one payment service to another (e.g. PayPal to EcoCash). Pops with true when money moved.
+      GoRoute(path: '/move', builder: (context, state) => const MovePage()),
+      // Back from a payment provider during a move (vbank://app/move/<id>).
+      GoRoute(
+        path: '/move/:id',
+        builder: (context, state) =>
+            MovePage(resumeMoveId: state.pathParameters['id']),
       ),
       // Operators only (the API refuses others): the bank's PayPal business account.
-      GoRoute(path: '/operations/paypal', builder: (context, state) => const PayPalAccountPage()),
+      GoRoute(
+        path: '/operations/paypal',
+        builder: (context, state) => const PayPalAccountPage(),
+      ),
       // Back from a payment provider (vbank://app/topup/<id>): show how the top-up went.
       GoRoute(
         path: '/topup/:id',
-        builder: (context, state) => AddMoneyPage(resumeTopUpId: state.pathParameters['id']),
+        builder: (context, state) =>
+            AddMoneyPage(resumeTopUpId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/accounts/:number',
         builder: (context, state) => BlocProvider(
-          create: (ctx) => AccountDetailsCubit(ctx.read<BankRepository>(), state.pathParameters['number']!)..load(),
+          create: (ctx) => AccountDetailsCubit(
+            ctx.read<BankRepository>(),
+            state.pathParameters['number']!,
+          )..load(),
           child: const AccountDetailsPage(),
         ),
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) =>
-            BlocProvider(create: (ctx) => LoginBloc(ctx.read<AuthRepository>()), child: const LoginPage()),
+        builder: (context, state) => BlocProvider(
+          create: (ctx) => LoginBloc(ctx.read<AuthRepository>()),
+          child: const LoginPage(),
+        ),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) =>
-            BlocProvider(create: (ctx) => RegisterBloc(ctx.read<AuthRepository>()), child: const RegisterPage()),
+        builder: (context, state) => BlocProvider(
+          create: (ctx) => RegisterBloc(ctx.read<AuthRepository>()),
+          child: const RegisterPage(),
+        ),
       ),
       GoRoute(
         path: '/activate',
         builder: (context, state) {
           final email = state.uri.queryParameters['email'] ?? '';
           return BlocProvider(
-            create: (ctx) => ActivationBloc(ctx.read<AuthRepository>(), email: email),
+            create: (ctx) =>
+                ActivationBloc(ctx.read<AuthRepository>(), email: email),
             child: ActivationPage(email: email),
           );
         },
@@ -142,34 +175,57 @@ GoRouter createRouter(AuthBloc authBloc) {
         path: '/reset',
         builder: (context, state) => BlocProvider(
           create: (ctx) => ResetPasswordBloc(ctx.read<AuthRepository>()),
-          child: ResetPasswordPage(initialToken: state.uri.queryParameters['token']),
+          child: ResetPasswordPage(
+            initialToken: state.uri.queryParameters['token'],
+          ),
         ),
       ),
       // Signed-in tabs. Each branch keeps its own state while you switch between them.
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
         navigatorContainerBuilder: (context, shell, children) =>
-            AnimatedBranchContainer(currentIndex: shell.currentIndex, children: children),
+            AnimatedBranchContainer(
+              currentIndex: shell.currentIndex,
+              children: children,
+            ),
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/home',
                 builder: (context, state) => BlocProvider(
-                  create: (ctx) => HomeCubit(ctx.read<AuthRepository>(), ctx.read<BankRepository>())..load(),
+                  create: (ctx) => HomeCubit(
+                    ctx.read<AuthRepository>(),
+                    ctx.read<BankRepository>(),
+                  )..load(),
                   child: const HomePage(),
                 ),
               ),
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/payments', builder: (context, state) => const PaymentsPage())],
+            routes: [
+              GoRoute(
+                path: '/payments',
+                builder: (context, state) => const PaymentsPage(),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/cards', builder: (context, state) => const CardsPage())],
+            routes: [
+              GoRoute(
+                path: '/cards',
+                builder: (context, state) => const CardsPage(),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/settings', builder: (context, state) => const SettingsPage())],
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsPage(),
+              ),
+            ],
           ),
         ],
       ),

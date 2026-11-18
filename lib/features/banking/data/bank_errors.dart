@@ -9,7 +9,9 @@ String bankErrorText(Object error) {
   switch (e.code) {
     case 'INVALID_PIN':
       final left = _int(d['attemptsLeft']);
-      return left == null ? 'Wrong PIN.' : 'Wrong PIN. $left ${left == 1 ? 'try' : 'tries'} left.';
+      return left == null
+          ? 'Wrong PIN.'
+          : 'Wrong PIN. $left ${left == 1 ? 'try' : 'tries'} left.';
     case 'PIN_LOCKED':
       return 'PIN locked. Try again in ${_minutes(e)}.';
     case 'PIN_NOT_SET':
@@ -26,7 +28,9 @@ String bankErrorText(Object error) {
       return e.message;
     case 'LIMIT_DAILY':
       final left = d['remainingToday'];
-      return left == null ? "Over today's limit." : "Over today's limit. $left left today.";
+      return left == null
+          ? "Over today's limit."
+          : "Over today's limit. $left left today.";
     case 'RECIPIENT_NOT_FOUND':
       return 'No account with that number.';
     case 'INVALID_ACCOUNT_NUMBER':
@@ -35,6 +39,7 @@ String bankErrorText(Object error) {
       return "This account can't receive money now.";
     case 'RAIL_UNAVAILABLE':
       return "PayPal isn't responding. Try again shortly.";
+    case 'INVALID_PAYER':
     case 'INVALID_DESTINATION':
     case 'RAIL_NO_PAYOUT':
       return e.message;
@@ -55,7 +60,8 @@ String bankErrorText(Object error) {
   }
 }
 
-int? _int(Object? v) => v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
+int? _int(Object? v) =>
+    v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
 
 String _minutes(ApiException e) {
   final s = e.retryAfterSeconds;

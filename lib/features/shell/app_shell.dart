@@ -18,10 +18,26 @@ class AppShell extends StatelessWidget {
 
   /// Two tabs either side of the Send button.
   static const List<_Tab> _tabs = [
-    (icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
-    (icon: Icons.swap_horiz_rounded, selectedIcon: Icons.swap_horizontal_circle_rounded, label: 'Payments'),
-    (icon: Icons.credit_card_outlined, selectedIcon: Icons.credit_card_rounded, label: 'Cards'),
-    (icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded, label: 'Settings'),
+    (
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    (
+      icon: Icons.swap_horiz_rounded,
+      selectedIcon: Icons.swap_horizontal_circle_rounded,
+      label: 'Payments',
+    ),
+    (
+      icon: Icons.credit_card_outlined,
+      selectedIcon: Icons.credit_card_rounded,
+      label: 'Cards',
+    ),
+    (
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
+      label: 'Settings',
+    ),
   ];
 
   void _select(int i) {
@@ -36,7 +52,11 @@ class AppShell extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     Widget tab(int i) => Expanded(
-      child: _TabItem(tab: _tabs[i], selected: i == shell.currentIndex, onTap: () => _select(i)),
+      child: _TabItem(
+        tab: _tabs[i],
+        selected: i == shell.currentIndex,
+        onTap: () => _select(i),
+      ),
     );
 
     return PopScope(
@@ -59,7 +79,9 @@ class AppShell extends StatelessWidget {
           color: dark ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
           surfaceTintColor: Colors.transparent,
           elevation: dark ? 12 : 16,
-          shadowColor: dark ? Colors.black.withValues(alpha: 0.6) : AppColors.brandNavy.withValues(alpha: 0.35),
+          shadowColor: dark
+              ? Colors.black.withValues(alpha: 0.6)
+              : AppColors.brandNavy.withValues(alpha: 0.35),
           child: Row(
             children: [
               tab(0),
@@ -72,9 +94,10 @@ class AppShell extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     child: Text(
                       'Send',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -90,7 +113,11 @@ class AppShell extends StatelessWidget {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.tab, required this.selected, required this.onTap});
+  const _TabItem({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
 
   final _Tab tab;
   final bool selected;
@@ -123,18 +150,32 @@ class _TabItem extends StatelessWidget {
                 duration: _duration,
                 transitionBuilder: (child, anim) => FadeTransition(
                   opacity: anim,
-                  child: ScaleTransition(scale: Tween(begin: 0.75, end: 1.0).animate(anim), child: child),
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.75, end: 1.0).animate(anim),
+                    child: child,
+                  ),
                 ),
-                child: Icon(selected ? tab.selectedIcon : tab.icon, key: ValueKey(selected), color: color, size: 24),
+                child: Icon(
+                  selected ? tab.selectedIcon : tab.icon,
+                  key: ValueKey(selected),
+                  color: color,
+                  size: 24,
+                ),
               ),
             ),
             const SizedBox(height: 3),
             AnimatedDefaultTextStyle(
               duration: _duration,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall!.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-              child: Text(tab.label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
+              style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+              child: Text(
+                tab.label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+              ),
             ),
             const SizedBox(height: 4),
             // Active marker: grows out from the centre under the label.
@@ -144,7 +185,9 @@ class _TabItem extends StatelessWidget {
               width: selected ? 18 : 0,
               height: 3,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppColors.brandBlue, AppColors.brandCyan]),
+                gradient: const LinearGradient(
+                  colors: [AppColors.brandBlue, AppColors.brandCyan],
+                ),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -175,10 +218,18 @@ class _SendButton extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: AppColors.brandGradient,
             boxShadow: [
-              BoxShadow(color: AppColors.brandBlue.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8)),
+              BoxShadow(
+                color: AppColors.brandBlue.withValues(alpha: 0.45),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
             ],
           ),
-          child: const Icon(Icons.north_east_rounded, color: Colors.white, size: 28),
+          child: const Icon(
+            Icons.north_east_rounded,
+            color: Colors.white,
+            size: 28,
+          ),
         ),
       ),
     );
@@ -188,8 +239,13 @@ class _SendButton extends StatelessWidget {
 void _showMoveMoneySheet(BuildContext context) {
   const options = [
     (Icons.north_east_rounded, 'Send', 'To any account'),
-    (Icons.outbound_outlined, 'Withdraw', 'To PayPal'),
+    (Icons.outbound_outlined, 'Withdraw', 'To PayPal or EcoCash'),
     (Icons.add_rounded, 'Top up', 'Add money to your account'),
+    (
+      Icons.swap_horiz_rounded,
+      'Between services',
+      'PayPal to EcoCash and back',
+    ),
     (Icons.receipt_long_outlined, 'Pay bills', 'Electricity, water, TV'),
   ];
 
@@ -239,6 +295,8 @@ void _showMoveMoneySheet(BuildContext context) {
                         context.push('/add-money');
                       } else if (title == 'Withdraw') {
                         context.push('/withdraw');
+                      } else if (title == 'Between services') {
+                        context.push('/move');
                       } else {
                         showComingSoon(context, title);
                       }
@@ -256,7 +314,11 @@ void _showMoveMoneySheet(BuildContext context) {
 /// Holds every tab's navigator (so each keeps its state). When the tab changes, the new page
 /// slides in from the side you are moving toward while the old one drifts out the other way.
 class AnimatedBranchContainer extends StatelessWidget {
-  const AnimatedBranchContainer({super.key, required this.currentIndex, required this.children});
+  const AnimatedBranchContainer({
+    super.key,
+    required this.currentIndex,
+    required this.children,
+  });
 
   final int currentIndex;
   final List<Widget> children;
@@ -273,14 +335,20 @@ class AnimatedBranchContainer extends StatelessWidget {
               child: AnimatedSlide(
                 duration: duration,
                 curve: Curves.easeOutCubic,
-                offset: Offset(i == currentIndex ? 0 : (i < currentIndex ? -0.06 : 0.06), 0),
+                offset: Offset(
+                  i == currentIndex ? 0 : (i < currentIndex ? -0.06 : 0.06),
+                  0,
+                ),
                 child: AnimatedOpacity(
                   duration: duration,
                   curve: i == currentIndex ? Curves.easeOut : Curves.easeIn,
                   opacity: i == currentIndex ? 1 : 0,
                   // Pause animations inside hidden tabs, but keep the slide and fade above running:
                   // muting those too would freeze the page you leave at full opacity on top.
-                  child: TickerMode(enabled: i == currentIndex, child: children[i]),
+                  child: TickerMode(
+                    enabled: i == currentIndex,
+                    child: children[i],
+                  ),
                 ),
               ),
             ),

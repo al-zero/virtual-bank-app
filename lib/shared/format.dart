@@ -35,3 +35,22 @@ String groupAccountDigits(String digits) {
   }
   return b.toString();
 }
+
+/// Zimbabwe mobile number in the 263XXXXXXXXX form mobile-money providers use, or null when it isn't one.
+/// Accepts "0771 234 567", "+263 77 123 4567", "771234567" and "263771234567". Mirrors the API's check.
+String? normalizeMsisdn(String raw) {
+  var d = raw.replaceAll(RegExp(r'[\s()+-]'), '');
+  if (!RegExp(r'^\d+$').hasMatch(d)) return null;
+  if (d.startsWith('263')) {
+    d = d.substring(3);
+  } else if (d.startsWith('0')) {
+    d = d.substring(1);
+  }
+  return RegExp(r'^7\d{8}$').hasMatch(d) ? '263$d' : null;
+}
+
+/// "263772000001" → "077 200 0001".
+String formatMsisdn(String msisdn) {
+  final n = msisdn.startsWith('263') ? '0${msisdn.substring(3)}' : msisdn;
+  return n.length == 10 ? '${n.substring(0, 3)} ${n.substring(3, 6)} ${n.substring(6)}' : n;
+}

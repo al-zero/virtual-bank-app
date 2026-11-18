@@ -250,5 +250,15 @@ void main() {
     });
 
     test('formatAccountNumber', () => expect(formatAccountNumber('1000234567'), '100 023 4567'));
+
+    test('normalizeMsisdn matches the API', () {
+      for (final s in ['0771234567', '+263 77 123 4567', '263771234567', '771234567']) {
+        expect(normalizeMsisdn(s), '263771234567', reason: s);
+      }
+      for (final s in ['', '0242123456', '27821234567', 'abc']) {
+        expect(normalizeMsisdn(s), isNull, reason: s);
+      }
+      expect(formatMsisdn('263772000001'), '077 200 0001');
+    });
   });
 }

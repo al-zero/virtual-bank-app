@@ -29,6 +29,17 @@ const _mock = PaymentRail(
   simulated: true,
 );
 
+const _ecocash = PaymentRail(
+  code: 'ECOCASH',
+  name: 'EcoCash',
+  canPayIn: true,
+  canPayOut: true,
+  currencies: ['USD', 'ZWG'],
+  simulated: false,
+  payInMethod: 'PHONE',
+  payoutDestination: 'PHONE',
+);
+
 TopUp _topUp(TopUpStatus status, {String rail = 'PAYPAL', bool simulated = false}) => TopUp(
   id: 'tu-1',
   rail: rail,
@@ -179,6 +190,76 @@ void main() {
 
     expect(find.text('Money added'), findsOneWidget);
     verify(() => bank.captureTopUp('tu-1')).called(1);
+  });
+
+  testWidgets('EcoCash asks for the number, then waits for the PIN on the phone', (tester) async {
+    when(() => bank.rails()).thenAnswer((_) async => [_ecocash, _paypal]);
+    when(
+      () => bank.startTopUp(
+        accountNumber: any(named: 'accountNumber'),
+        amount: any(named: 'amount'),
+        rail: any(named: 'rail'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+        payer: any(named: 'payer'),
+      ),
+    ).thenAnswer(
+      (_) async => const TopUp(
+        id: 'tu-2',
+        rail: 'ECOCASH',
+        railName: 'EcoCash',
+        simulated: false,
+        status: TopUpStatus.created,
+        amount: 20,
+        currency: 'USD',
+        accountNumber: '1000234567',
+      ),
+    );
+    when(() => bank.captureTopUp('tu-2')).thenAnswer(
+      (_) async => const TopUp(
+        id: 'tu-2',
+        rail: 'ECOCASH',
+        railName: 'EcoCash',
+        simulated: false,
+        status: TopUpStatus.completed,
+        amount: 20,
+        currency: 'USD',
+        accountNumber: '1000234567',
+        reference: 'VB1',
+      ),
+    );
+
+    await open(tester);
+    await tester.tap(find.text('EcoCash'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay with EcoCash')).onPressed,
+      isNull,
+      reason: 'no number yet',
+    );
+
+    await tester.enterText(find.byType(TextField), '077 200 0001');
+    await tester.pump();
+    await tester.tap(find.text('Pay with EcoCash'));
+    await tester.pumpAndSettle();
+
+    expect(opened, isEmpty, reason: 'no browser for a phone rail');
+    expect(find.text('Approve on your phone'), findsOneWidget);
+    expect(find.text('Enter your EcoCash PIN on 077 200 0001 when it asks'), findsOneWidget);
+    verify(
+      () => bank.startTopUp(
+        accountNumber: any(named: 'accountNumber'),
+        amount: '20',
+        rail: 'ECOCASH',
+        idempotencyKey: any(named: 'idempotencyKey'),
+        payer: '263772000001',
+      ),
+    ).called(1);
+
+    await tester.tap(find.text("I've approved"));
+    await tester.pumpAndSettle();
+    expect(find.text('Money added'), findsOneWidget);
   });
 
   testWidgets('a ZWG account only offers rails that take ZWG', (tester) async {

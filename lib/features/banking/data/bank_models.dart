@@ -9,7 +9,12 @@ const supportedCurrencies = ['USD', 'ZWG'];
 double _money(Object? v) => (v as num).toDouble();
 
 class Account extends Equatable {
-  const Account({required this.accountNumber, required this.currency, required this.status, required this.balance});
+  const Account({
+    required this.accountNumber,
+    required this.currency,
+    required this.status,
+    required this.balance,
+  });
 
   factory Account.fromJson(Map<String, dynamic> json) => Account(
     accountNumber: json['accountNumber'] as String,
@@ -50,19 +55,31 @@ class TransferLimits extends Equatable {
   final double remainingToday;
 
   /// The most that can be sent in one transfer right now.
-  double get maxNow => perTransferMax < remainingToday ? perTransferMax : remainingToday;
+  double get maxNow =>
+      perTransferMax < remainingToday ? perTransferMax : remainingToday;
 
   @override
-  List<Object?> get props => [perTransferMax, dailyMax, usedToday, remainingToday];
+  List<Object?> get props => [
+    perTransferMax,
+    dailyMax,
+    usedToday,
+    remainingToday,
+  ];
 }
 
 class AccountDetails extends Equatable {
-  const AccountDetails({required this.account, required this.createdAt, required this.limits});
+  const AccountDetails({
+    required this.account,
+    required this.createdAt,
+    required this.limits,
+  });
 
   factory AccountDetails.fromJson(Map<String, dynamic> json) => AccountDetails(
     account: Account.fromJson(json),
     createdAt: DateTime.parse(json['createdAt'] as String),
-    limits: TransferLimits.fromJson(json['transferLimits'] as Map<String, dynamic>),
+    limits: TransferLimits.fromJson(
+      json['transferLimits'] as Map<String, dynamic>,
+    ),
   );
 
   final Account account;
@@ -86,17 +103,18 @@ class BankTransaction extends Equatable {
     required this.createdAt,
   });
 
-  factory BankTransaction.fromJson(Map<String, dynamic> json) => BankTransaction(
-    reference: json['reference'] as String,
-    type: json['type'] as String,
-    isCredit: json['direction'] == 'CREDIT',
-    amount: _money(json['amount']),
-    balanceAfter: _money(json['balanceAfter']),
-    counterpartyName: json['counterpartyName'] as String,
-    counterpartyAccount: json['counterpartyAccount'] as String?,
-    description: json['description'] as String?,
-    createdAt: DateTime.parse(json['createdAt'] as String),
-  );
+  factory BankTransaction.fromJson(Map<String, dynamic> json) =>
+      BankTransaction(
+        reference: json['reference'] as String,
+        type: json['type'] as String,
+        isCredit: json['direction'] == 'CREDIT',
+        amount: _money(json['amount']),
+        balanceAfter: _money(json['balanceAfter']),
+        counterpartyName: json['counterpartyName'] as String,
+        counterpartyAccount: json['counterpartyAccount'] as String?,
+        description: json['description'] as String?,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+      );
 
   final String reference;
 
@@ -120,17 +138,31 @@ class BankTransaction extends Equatable {
   double get signedAmount => isCredit ? amount : -amount;
 
   @override
-  List<Object?> get props => [reference, isCredit, amount, balanceAfter, createdAt];
+  List<Object?> get props => [
+    reference,
+    isCredit,
+    amount,
+    balanceAfter,
+    createdAt,
+  ];
 }
 
 class TransactionPage extends Equatable {
-  const TransactionPage({required this.items, required this.page, required this.hasMore});
+  const TransactionPage({
+    required this.items,
+    required this.page,
+    required this.hasMore,
+  });
 
-  factory TransactionPage.fromJson(Map<String, dynamic> json) => TransactionPage(
-    items: [for (final i in json['items'] as List) BankTransaction.fromJson(i as Map<String, dynamic>)],
-    page: (json['page'] as num).toInt(),
-    hasMore: json['hasMore'] as bool,
-  );
+  factory TransactionPage.fromJson(Map<String, dynamic> json) =>
+      TransactionPage(
+        items: [
+          for (final i in json['items'] as List)
+            BankTransaction.fromJson(i as Map<String, dynamic>),
+        ],
+        page: (json['page'] as num).toInt(),
+        hasMore: json['hasMore'] as bool,
+      );
 
   final List<BankTransaction> items;
   final int page;
@@ -142,7 +174,11 @@ class TransactionPage extends Equatable {
 
 /// Who an account number belongs to, checked before sending. The name is masked by the server.
 class Recipient extends Equatable {
-  const Recipient({required this.accountNumber, required this.currency, required this.holderName});
+  const Recipient({
+    required this.accountNumber,
+    required this.currency,
+    required this.holderName,
+  });
 
   factory Recipient.fromJson(Map<String, dynamic> json) => Recipient(
     accountNumber: json['accountNumber'] as String,
@@ -188,7 +224,15 @@ class TransferResult extends Equatable {
   final DateTime createdAt;
 
   @override
-  List<Object?> get props => [reference, status, currency, amount, recipientName, balanceAfter, createdAt];
+  List<Object?> get props => [
+    reference,
+    status,
+    currency,
+    amount,
+    recipientName,
+    balanceAfter,
+    createdAt,
+  ];
 }
 
 /// A payment provider the API has switched on (GET /rails).
@@ -201,6 +245,7 @@ class PaymentRail extends Equatable {
     required this.currencies,
     required this.simulated,
     this.payoutDestination,
+    this.payInMethod,
   });
 
   factory PaymentRail.fromJson(Map<String, dynamic> json) => PaymentRail(
@@ -211,6 +256,7 @@ class PaymentRail extends Equatable {
     currencies: [for (final c in json['currencies'] as List) c as String],
     simulated: json['simulated'] as bool? ?? false,
     payoutDestination: json['payoutDestination'] as String?,
+    payInMethod: json['payInMethod'] as String?,
   );
 
   final String code;
@@ -222,15 +268,28 @@ class PaymentRail extends Equatable {
   /// Moves no real money (local development only).
   final bool simulated;
 
-  /// What a withdrawal asks for: EMAIL (PayPal) or TEXT. Null when the rail cannot pay out.
+  /// What a withdrawal asks for: EMAIL (PayPal), PHONE (EcoCash) or TEXT. Null when the rail cannot pay out.
   final String? payoutDestination;
+
+  /// How a top-up is approved: REDIRECT (provider's web page) or PHONE (PIN prompt on the phone; needs a number).
+  final String? payInMethod;
+
+  bool get approvesOnPhone => payInMethod == 'PHONE';
 
   bool canTopUp(String currency) => canPayIn && currencies.contains(currency);
 
-  bool canWithdraw(String currency) => canPayOut && currencies.contains(currency);
+  bool canWithdraw(String currency) =>
+      canPayOut && currencies.contains(currency);
 
   @override
-  List<Object?> get props => [code, name, canPayIn, canPayOut, currencies, simulated];
+  List<Object?> get props => [
+    code,
+    name,
+    canPayIn,
+    canPayOut,
+    currencies,
+    simulated,
+  ];
 }
 
 enum TopUpStatus {
@@ -295,7 +354,15 @@ class TopUp extends Equatable {
   final String? failureReason;
 
   @override
-  List<Object?> get props => [id, status, amount, currency, approvalUrl, reference, failureReason];
+  List<Object?> get props => [
+    id,
+    status,
+    amount,
+    currency,
+    approvalUrl,
+    reference,
+    failureReason,
+  ];
 }
 
 /// Operators only: the bank's own account at a payment provider, set against our ledger.
@@ -314,9 +381,13 @@ class RailAccount extends Equatable {
     name: json['name'] as String,
     asOf: DateTime.parse(json['asOf'] as String),
     days: (json['days'] as num).toInt(),
-    ledger: [for (final l in json['ledger'] as List) LedgerCheck.fromJson(l as Map<String, dynamic>)],
+    ledger: [
+      for (final l in json['ledger'] as List)
+        LedgerCheck.fromJson(l as Map<String, dynamic>),
+    ],
     transactions: [
-      for (final t in json['transactions'] as List) ProviderTransaction.fromJson(t as Map<String, dynamic>),
+      for (final t in json['transactions'] as List)
+        ProviderTransaction.fromJson(t as Map<String, dynamic>),
     ],
     openTopUps: (json['openTopUps'] as num).toInt(),
     warnings: [for (final w in json['warnings'] as List) w as String],
@@ -331,7 +402,14 @@ class RailAccount extends Equatable {
   final List<String> warnings;
 
   @override
-  List<Object?> get props => [name, asOf, ledger, transactions, openTopUps, warnings];
+  List<Object?> get props => [
+    name,
+    asOf,
+    ledger,
+    transactions,
+    openTopUps,
+    warnings,
+  ];
 }
 
 /// Both figures are for [asOf], the provider's report time: [expected] is our ledger then, [reported] the provider
@@ -393,7 +471,9 @@ class ProviderTransaction extends Equatable {
       payerName: json['payerName'] as String?,
       payerEmail: json['payerEmail'] as String?,
       at: at == null ? null : DateTime.parse(at),
-      topUpStatus: match == null ? null : TopUpStatus.parse(match['status'] as String),
+      topUpStatus: match == null
+          ? null
+          : TopUpStatus.parse(match['status'] as String),
     );
   }
 
@@ -458,4 +538,82 @@ class Withdrawal extends Equatable {
 
   @override
   List<Object?> get props => [id, status, providerStatus, failureReason];
+}
+
+/// Where a move between rails stands. See the API's MoveService.
+enum MoveStatus {
+  /// Waiting for the source rail: approve on its page or on the phone.
+  payingIn,
+
+  /// The money arrived and is on its way to the destination.
+  sending,
+  completed,
+
+  /// Arrived but could not be sent on, so it is in the account ([Move.note] says why).
+  kept,
+
+  /// The source payment did not happen; nothing was taken.
+  failed;
+
+  static MoveStatus parse(String s) => switch (s) {
+    'SENDING' => sending,
+    'COMPLETED' => completed,
+    'KEPT' => kept,
+    'FAILED' => failed,
+    _ => payingIn,
+  };
+
+  bool get isFinal => this == completed || this == kept || this == failed;
+}
+
+/// Money moved from one rail to another through the customer's account, e.g. PayPal to EcoCash.
+class Move extends Equatable {
+  const Move({
+    required this.id,
+    required this.status,
+    required this.amount,
+    required this.currency,
+    required this.fromRail,
+    required this.fromName,
+    required this.toRail,
+    required this.toName,
+    required this.destination,
+    this.payer,
+    this.approvalUrl,
+    this.providerStatus,
+    this.note,
+  });
+
+  factory Move.fromJson(Map<String, dynamic> json) => Move(
+    id: json['id'] as String,
+    status: MoveStatus.parse(json['status'] as String),
+    amount: _money(json['amount']),
+    currency: json['currency'] as String,
+    fromRail: json['fromRail'] as String,
+    fromName: json['fromName'] as String,
+    toRail: json['toRail'] as String,
+    toName: json['toName'] as String,
+    destination: json['destination'] as String,
+    payer: json['payer'] as String?,
+    approvalUrl: json['approvalUrl'] as String?,
+    providerStatus: json['providerStatus'] as String?,
+    note: json['note'] as String?,
+  );
+
+  final String id;
+  final MoveStatus status;
+  final double amount;
+  final String currency;
+  final String fromRail;
+  final String fromName;
+  final String toRail;
+  final String toName;
+  final String destination;
+  final String? payer;
+  final String? approvalUrl;
+  final String? providerStatus;
+  final String? note;
+
+  @override
+  List<Object?> get props => [id, status, amount, providerStatus, note];
 }

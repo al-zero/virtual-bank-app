@@ -173,6 +173,34 @@ void main() {
     expect(keys[0], keys[1]);
   });
 
+  testWidgets('EcoCash withdrawals need a Zimbabwe mobile number', (tester) async {
+    when(() => bank.rails()).thenAnswer(
+      (_) async => [
+        const PaymentRail(
+          code: 'ECOCASH',
+          name: 'EcoCash',
+          canPayIn: true,
+          canPayOut: true,
+          currencies: ['USD', 'ZWG'],
+          simulated: false,
+          payoutDestination: 'PHONE',
+          payInMethod: 'PHONE',
+        ),
+      ],
+    );
+    await open(tester);
+    expect(find.text('EcoCash number'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'me@example.com');
+    await tester.pump();
+    expect(find.text('Enter a Zimbabwe mobile number'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '0771234567');
+    await tester.pump();
+    expect(find.text('Enter a Zimbabwe mobile number'), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNotNull);
+  });
+
   testWidgets('the simulated payout is labelled as simulated', (tester) async {
     stubWithdraw((_) async => _w(TopUpStatus.completed, simulated: true));
 
