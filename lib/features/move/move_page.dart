@@ -213,13 +213,15 @@ class _MovePageState extends State<MovePage> with WidgetsBindingObserver {
 
   String? get _amountProblem {
     if (_amount <= 0) return null;
-    if (_amount < 1) return 'At least ${formatAmount(1)}';
+    if (_amount < 1) return 'At least ${formatAmount(1, _currency)}';
+    final decimals = decimalsProblem(_amount, _currency);
+    if (decimals != null) return decimals;
     final l = _limits;
     if (l != null && _amount > l.perTransferMax) {
-      return 'Max ${formatAmount(l.perTransferMax)} at once';
+      return 'Max ${formatAmount(l.perTransferMax, _currency)} at once';
     }
     if (l != null && _amount > l.remainingToday) {
-      return '${formatAmount(l.remainingToday)} left today';
+      return '${formatAmount(l.remainingToday, _currency)} left today';
     }
     return null;
   }
@@ -260,7 +262,7 @@ class _MovePageState extends State<MovePage> with WidgetsBindingObserver {
       if (raw.isEmpty) return;
       raw = raw.substring(0, raw.length - 1);
     } else if (key == '.') {
-      if (raw.contains('.')) return;
+      if (raw.contains('.') || currencyDecimals(_currency) == 0) return;
       raw = raw.isEmpty ? '0.' : '$raw.';
     } else {
       final parts = raw.split('.');
@@ -309,7 +311,7 @@ class _MovePageState extends State<MovePage> with WidgetsBindingObserver {
     final outcome = await showPinSheet(
       context,
       summary:
-          '$_currency ${formatAmount(_amount)} from ${_from!.name} to ${_to!.name}',
+          '$_currency ${formatAmount(_amount, _currency)} from ${_from!.name} to ${_to!.name}',
       onSubmit: _send,
     );
     if (mounted && outcome == PinSheetOutcome.goToSettings) {
@@ -611,6 +613,7 @@ class _MovePageState extends State<MovePage> with WidgetsBindingObserver {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 260),
                 child: NumKeypad(
+                  decimal: currencyDecimals(_currency) > 0,
                   onKey: _press,
                   onClear: () => setState(() => _raw = ''),
                 ),
@@ -635,7 +638,7 @@ class _MovePageState extends State<MovePage> with WidgetsBindingObserver {
     final text = Theme.of(context).textTheme;
     final from = _from!;
     final to = _to!;
-    final money = '$_currency ${formatAmount(_amount)}';
+    final money = '$_currency ${formatAmount(_amount, _currency)}';
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
@@ -827,7 +830,7 @@ class _MoveResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final money = '${m.currency} ${formatAmount(m.amount)}';
+    final money = '${m.currency} ${formatAmount(m.amount, m.currency)}';
     final to = m.toRail == 'ECOCASH'
         ? formatMsisdn(m.destination)
         : m.destination;

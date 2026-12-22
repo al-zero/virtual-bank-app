@@ -130,8 +130,8 @@ void main() {
     );
 
     test('offers only currencies the user does not hold', () {
-      expect(const HomeState(accounts: [_usd]).openableCurrencies, ['ZWG']);
-      expect(const HomeState(accounts: [_usd, _zwg]).openableCurrencies, isEmpty);
+      expect(const HomeState(accounts: [_usd]).openableCurrencies, ['ZWG', 'AED', 'ZAR', 'GBP', 'SAR', 'CNY', 'JPY', 'RUB']);
+      expect(const HomeState(accounts: [_usd, _zwg]).openableCurrencies, ['AED', 'ZAR', 'GBP', 'SAR', 'CNY', 'JPY', 'RUB']);
     });
   });
 

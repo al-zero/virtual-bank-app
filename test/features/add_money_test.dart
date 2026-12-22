@@ -276,7 +276,7 @@ void main() {
     stubStart((inv) async {
       keys.add(inv.namedArguments[#idempotencyKey] as String);
       if (keys.length == 1) {
-        throw const ApiException(code: 'RAIL_UNAVAILABLE', message: 'down', statusCode: 503);
+        throw const ApiException(code: 'RAIL_UNAVAILABLE', message: 'PayPal is not responding right now. Please try again shortly.', statusCode: 503);
       }
       return _topUp(TopUpStatus.created);
     });
@@ -286,7 +286,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue to PayPal'));
     await tester.pumpAndSettle();
-    expect(find.text("PayPal isn't responding. Try again shortly."), findsOneWidget);
+    expect(find.text('PayPal is not responding right now. Please try again shortly.'), findsOneWidget);
 
     await tester.tap(find.text('Continue to PayPal'));
     await tester.pumpAndSettle();

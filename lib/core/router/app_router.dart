@@ -26,6 +26,7 @@ import 'package:virtual_bank_app/features/settings/settings_page.dart';
 import 'package:virtual_bank_app/features/topup/add_money_page.dart';
 import 'package:virtual_bank_app/features/move/move_page.dart';
 import 'package:virtual_bank_app/features/withdraw/withdraw_page.dart';
+import 'package:virtual_bank_app/features/convert/convert_page.dart';
 import 'package:virtual_bank_app/features/shell/app_shell.dart';
 import 'package:virtual_bank_app/features/cards/cards_page.dart';
 import 'package:virtual_bank_app/features/payments/payments_page.dart';
@@ -63,6 +64,7 @@ GoRouter createRouter(AuthBloc authBloc) {
     '/add-money',
     '/withdraw',
     '/move',
+    '/convert',
     '/operations/paypal',
   };
 
@@ -112,6 +114,13 @@ GoRouter createRouter(AuthBloc authBloc) {
       ),
       // From one payment service to another (e.g. PayPal to EcoCash). Pops with true when money moved.
       GoRoute(path: '/move', builder: (context, state) => const MovePage()),
+      // Between the user's own accounts in different currencies (e.g. AED to USD). `?from=<account number>`
+      // preselects the account to convert from. Pops with true once money was converted.
+      GoRoute(
+        path: '/convert',
+        builder: (context, state) =>
+            ConvertPage(fromAccountNumber: state.uri.queryParameters['from']),
+      ),
       // Back from a payment provider during a move (vbank://app/move/<id>).
       GoRoute(
         path: '/move/:id',

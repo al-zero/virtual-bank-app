@@ -218,6 +218,47 @@ class BankRepository {
     return Move.fromJson(res.data as Map<String, dynamic>);
   }
 
+  /// Today's conversion rate, for display. A quote fixes the rate used.
+  Future<FxRate> fxRate({required String from, required String to}) async {
+    final res = await _api.get(
+      '/api/v1/fx/rates',
+      query: {'from': from, 'to': to},
+      auth: true,
+    );
+    return FxRate.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  /// Fixes a rate for converting [amount] between two of the user's accounts. Nothing moves yet.
+  Future<FxConversion> fxQuote({
+    required String fromAccountNumber,
+    required String toAccountNumber,
+    required String amount,
+  }) async {
+    final res = await _api.post(
+      '/api/v1/fx/quotes',
+      auth: true,
+      data: {
+        'fromAccountNumber': fromAccountNumber,
+        'toAccountNumber': toAccountNumber,
+        'amount': num.parse(amount),
+      },
+    );
+    return FxConversion.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  /// Converts at a quoted rate. Sending the same quote again returns the same conversion.
+  Future<FxConversion> fxConvert({
+    required String quoteId,
+    required String pin,
+  }) async {
+    final res = await _api.post(
+      '/api/v1/fx/conversions',
+      auth: true,
+      data: {'quoteId': quoteId, 'pin': pin},
+    );
+    return FxConversion.fromJson(res.data as Map<String, dynamic>);
+  }
+
   /// Sets the PIN the first time and changes it afterwards. The password confirms it is the owner.
   Future<void> setPin({required String password, required String pin}) =>
       _api.put(

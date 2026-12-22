@@ -38,7 +38,8 @@ String bankErrorText(Object error) {
     case 'RECIPIENT_INACTIVE':
       return "This account can't receive money now.";
     case 'RAIL_UNAVAILABLE':
-      return "PayPal isn't responding. Try again shortly.";
+      // The server names the provider (PayPal, EcoCash, Ziina, ...).
+      return e.message;
     case 'INVALID_PAYER':
     case 'INVALID_DESTINATION':
     case 'RAIL_NO_PAYOUT':
@@ -48,6 +49,12 @@ String bankErrorText(Object error) {
     case 'RAIL_NOT_AVAILABLE':
       return 'That payment method is off right now.';
     case 'TOPUP_LIMIT':
+    case 'TOPUP_MINIMUM':
+    case 'FX_QUOTE_EXPIRED':
+    case 'FX_NOT_SUPPORTED':
+    case 'FX_RATE_UNAVAILABLE':
+    case 'FX_AMOUNT_TOO_SMALL':
+    case 'FX_SAME_CURRENCY':
     case 'RAIL_CURRENCY':
     case 'RAIL_REJECTED':
       return e.message;

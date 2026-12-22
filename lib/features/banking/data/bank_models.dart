@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 /// amounts here are for display only and all money maths happens on the server.
 
 /// Currencies configured in the API (`app.accounts.currencies`).
-const supportedCurrencies = ['USD', 'ZWG'];
+const supportedCurrencies = ['USD', 'ZWG', 'AED', 'ZAR', 'GBP', 'SAR', 'CNY', 'JPY', 'RUB'];
 
 double _money(Object? v) => (v as num).toDouble();
 
@@ -616,4 +616,88 @@ class Move extends Equatable {
 
   @override
   List<Object?> get props => [id, status, amount, providerStatus, note];
+}
+
+/// Today's rate for a currency pair: 1 [from] = [rate] [to]. [source] is LIVE (market feed) or PEG (official peg,
+/// used when the feed is down).
+class FxRate extends Equatable {
+  const FxRate({
+    required this.from,
+    required this.to,
+    required this.rate,
+    required this.source,
+  });
+
+  factory FxRate.fromJson(Map<String, dynamic> json) => FxRate(
+    from: json['from'] as String,
+    to: json['to'] as String,
+    rate: (json['rate'] as num).toDouble(),
+    source: json['source'] as String,
+  );
+
+  final String from;
+  final String to;
+  final double rate;
+  final String source;
+
+  @override
+  List<Object?> get props => [from, to, rate, source];
+}
+
+/// A quoted rate between two of the user's own accounts ([isCompleted] false), or the conversion once made.
+class FxConversion extends Equatable {
+  const FxConversion({
+    required this.quoteId,
+    required this.status,
+    required this.fromAccountNumber,
+    required this.toAccountNumber,
+    required this.fromCurrency,
+    required this.toCurrency,
+    required this.sellAmount,
+    required this.buyAmount,
+    required this.rate,
+    required this.rateSource,
+    required this.expiresAt,
+    this.fromBalance,
+    this.toBalance,
+  });
+
+  factory FxConversion.fromJson(Map<String, dynamic> json) => FxConversion(
+    quoteId: json['quoteId'] as String,
+    status: json['status'] as String,
+    fromAccountNumber: json['fromAccountNumber'] as String,
+    toAccountNumber: json['toAccountNumber'] as String,
+    fromCurrency: json['fromCurrency'] as String,
+    toCurrency: json['toCurrency'] as String,
+    sellAmount: _money(json['sellAmount']),
+    buyAmount: _money(json['buyAmount']),
+    rate: _money(json['rate']),
+    rateSource: json['rateSource'] as String,
+    expiresAt: DateTime.parse(json['expiresAt'] as String),
+    fromBalance: json['fromBalance'] == null
+        ? null
+        : _money(json['fromBalance']),
+    toBalance: json['toBalance'] == null ? null : _money(json['toBalance']),
+  );
+
+  final String quoteId;
+
+  /// QUOTED or COMPLETED.
+  final String status;
+  final String fromAccountNumber;
+  final String toAccountNumber;
+  final String fromCurrency;
+  final String toCurrency;
+  final double sellAmount;
+  final double buyAmount;
+  final double rate;
+  final String rateSource;
+  final DateTime expiresAt;
+  final double? fromBalance;
+  final double? toBalance;
+
+  bool get isCompleted => status == 'COMPLETED';
+
+  @override
+  List<Object?> get props => [quoteId, status, sellAmount, buyAmount, rate];
 }

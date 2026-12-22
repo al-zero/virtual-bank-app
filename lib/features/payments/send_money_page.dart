@@ -181,7 +181,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
                 leading: _CurrencyBadge(currency: a.currency),
                 title: Text('${a.currency} account'),
                 subtitle: Text(formatAccountNumber(a.accountNumber)),
-                trailing: Text(formatAmount(a.balance), style: Theme.of(ctx).textTheme.titleSmall),
+                trailing: Text(formatAmount(a.balance, a.currency), style: Theme.of(ctx).textTheme.titleSmall),
                 selected: a.accountNumber == _from?.accountNumber,
                 onTap: () => Navigator.pop(ctx, a),
               ),
@@ -208,13 +208,15 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
   String? get _amountProblem {
     final from = _from;
     if (from == null || _amount <= 0) return null;
+    final decimals = decimalsProblem(_amount, from.currency);
+    if (decimals != null) return decimals;
     if (_amount > from.balance) return 'Not enough money';
     final limits = _limits;
     if (limits != null && _amount > limits.perTransferMax) {
-      return 'Max ${formatAmount(limits.perTransferMax)} per transfer';
+      return 'Max ${formatAmount(limits.perTransferMax, _currency)} per transfer';
     }
     if (limits != null && _amount > limits.remainingToday) {
-      return '${formatAmount(limits.remainingToday)} left today';
+      return '${formatAmount(limits.remainingToday, _currency)} left today';
     }
     return null;
   }
@@ -264,7 +266,7 @@ class _SendMoneyPageState extends State<SendMoneyPage> {
     HapticFeedback.mediumImpact();
     final outcome = await showPinSheet(
       context,
-      summary: '$_currency ${formatAmount(_amount)} to ${_to!.holderName}',
+      summary: '$_currency ${formatAmount(_amount, _currency)} to ${_to!.holderName}',
       onSubmit: _send,
     );
     if (!mounted || outcome != PinSheetOutcome.goToSettings) return;
@@ -439,7 +441,7 @@ class _FromCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${from.currency} ${formatAmount(from.balance)}',
+                        '${from.currency} ${formatAmount(from.balance, from.currency)}',
                         style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                       ),
                       if (onTap != null) const Icon(Icons.expand_more_rounded, color: Colors.white),
@@ -691,7 +693,7 @@ class _AmountStepState extends State<_AmountStep> with SingleTickerProviderState
       if (raw.isEmpty) return;
       raw = raw.substring(0, raw.length - 1);
     } else if (key == '.') {
-      if (raw.contains('.')) return _reject();
+      if (raw.contains('.') || currencyDecimals(widget.currency) == 0) return _reject();
       raw = raw.isEmpty ? '0.' : '$raw.';
     } else {
       final parts = raw.split('.');
@@ -809,7 +811,7 @@ class _AmountStepState extends State<_AmountStep> with SingleTickerProviderState
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: Text(
-              problem ?? (widget.available == null ? ' ' : 'Balance ${formatAmount(widget.available!)}'),
+              problem ?? (widget.available == null ? ' ' : 'Balance ${formatAmount(widget.available!, widget.currency)}'),
               key: ValueKey(problem),
               style: text.bodyMedium?.copyWith(
                 color: problem != null ? scheme.error : scheme.onSurfaceVariant,
@@ -822,7 +824,7 @@ class _AmountStepState extends State<_AmountStep> with SingleTickerProviderState
             spacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              for (final v in const [10.0, 20.0, 50.0, 100.0])
+              for (final v in quickAmounts(widget.currency).map((v) => v.toDouble()))
                 ActionChip(label: Text(formatAmount(v).replaceAll('.00', '')), onPressed: () => _quick(v)),
             ],
           ),
@@ -838,7 +840,7 @@ class _AmountStepState extends State<_AmountStep> with SingleTickerProviderState
               alignment: Alignment.bottomCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 260),
-                child: NumKeypad(onKey: _press, onClear: () => widget.onChanged('')),
+                child: NumKeypad(decimal: currencyDecimals(widget.currency) > 0, onKey: _press, onClear: () => widget.onChanged('')),
               ),
             ),
           ),
@@ -876,7 +878,7 @@ class _ReviewStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final money = '$currency ${formatAmount(amount)}';
+    final money = '$currency ${formatAmount(amount, currency)}';
 
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
@@ -969,7 +971,7 @@ class _DoneStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final money = '${result.currency} ${formatAmount(result.amount)}';
+    final money = '${result.currency} ${formatAmount(result.amount, result.currency)}';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
@@ -1028,7 +1030,7 @@ class _DoneStep extends StatelessWidget {
           FadeSlideIn(
             index: 8,
             child: Text(
-              'Balance ${result.currency} ${formatAmount(result.balanceAfter)}',
+              'Balance ${result.currency} ${formatAmount(result.balanceAfter, result.currency)}',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),

@@ -155,7 +155,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
       if (raw.isEmpty) return;
       raw = raw.substring(0, raw.length - 1);
     } else if (key == '.') {
-      if (raw.contains('.')) return;
+      if (raw.contains('.') || currencyDecimals(_account?.currency) == 0) return;
       raw = raw.isEmpty ? '0.' : '$raw.';
     } else {
       final parts = raw.split('.');
@@ -342,7 +342,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
               children: [
                 for (final a in accounts)
                   ChoiceChip(
-                    label: Text('${a.currency} · ${formatAmount(a.balance)}'),
+                    label: Text('${a.currency} · ${formatAmount(a.balance, a.currency)}'),
                     selected: a.accountNumber == account?.accountNumber,
                     onSelected: (_) => _selectAccount(a),
                   ),
@@ -354,7 +354,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
-              child: Text('No way to add $currency yet. PayPal works with your USD account.', style: text.bodyMedium),
+              child: Text('No way to add $currency right now. You can add another currency and convert it.', style: text.bodyMedium),
             )
           else
             for (final r in methods)
@@ -406,7 +406,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
           const SizedBox(height: 4),
           Center(
             child: Text(
-              _error ?? (account == null ? ' ' : 'Balance ${formatAmount(account.balance)}'),
+              _error ?? (account == null ? ' ' : 'Balance ${formatAmount(account.balance, account.currency)}'),
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(
                 color: _error != null ? scheme.error : scheme.onSurfaceVariant,
@@ -419,7 +419,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
             spacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              for (final v in const ['10', '20', '50', '100'])
+              for (final v in quickAmounts(_account?.currency).map((v) => '$v'))
                 ActionChip(
                   label: Text(v),
                   onPressed: () => setState(() {
@@ -435,7 +435,7 @@ class _AddMoneyPageState extends State<AddMoneyPage> with WidgetsBindingObserver
               alignment: Alignment.bottomCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 240),
-                child: NumKeypad(onKey: _press, onClear: () => setState(() => _raw = '')),
+                child: NumKeypad(decimal: currencyDecimals(_account?.currency) > 0, onKey: _press, onClear: () => setState(() => _raw = '')),
               ),
             ),
           ),
@@ -488,7 +488,7 @@ class _MethodTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(rail.name, style: text.titleSmall),
+                    Text(rail.code == 'STRIPE' ? 'Card (Stripe)' : rail.name, style: text.titleSmall),
                     Text(
                       rail.simulated
                           ? 'Test only · no real money'
@@ -561,7 +561,7 @@ class _Waiting extends StatelessWidget {
           Text(
             payer != null
                 ? 'Enter your ${topUp.railName} PIN on ${formatMsisdn(payer!)} when it asks'
-                : '${topUp.currency} ${formatAmount(topUp.amount)} · you\'ll come back here after paying',
+                : '${topUp.currency} ${formatAmount(topUp.amount, topUp.currency)} · you\'ll come back here after paying',
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
@@ -601,7 +601,7 @@ class _Done extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final ok = topUp.status == TopUpStatus.completed;
-    final money = '${topUp.currency} ${formatAmount(topUp.amount)}';
+    final money = '${topUp.currency} ${formatAmount(topUp.amount, topUp.currency)}';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),

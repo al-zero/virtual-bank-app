@@ -130,11 +130,13 @@ class _WithdrawPageState extends State<WithdrawPage> {
   String? get _amountProblem {
     final a = _account;
     if (a == null || _amount <= 0) return null;
-    if (_amount < 1) return 'At least ${formatAmount(1)}';
+    if (_amount < 1) return 'At least ${formatAmount(1, _currency)}';
+    final decimals = decimalsProblem(_amount, a.currency);
+    if (decimals != null) return decimals;
     if (_amount > a.balance) return 'Not enough money';
     final l = _limits;
-    if (l != null && _amount > l.perTransferMax) return 'Max ${formatAmount(l.perTransferMax)} at once';
-    if (l != null && _amount > l.remainingToday) return '${formatAmount(l.remainingToday)} left today';
+    if (l != null && _amount > l.perTransferMax) return 'Max ${formatAmount(l.perTransferMax, _currency)} at once';
+    if (l != null && _amount > l.remainingToday) return '${formatAmount(l.remainingToday, _currency)} left today';
     return null;
   }
 
@@ -158,7 +160,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
       if (raw.isEmpty) return;
       raw = raw.substring(0, raw.length - 1);
     } else if (key == '.') {
-      if (raw.contains('.')) return;
+      if (raw.contains('.') || currencyDecimals(_currency) == 0) return;
       raw = raw.isEmpty ? '0.' : '$raw.';
     } else {
       final parts = raw.split('.');
@@ -200,7 +202,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
   Future<void> _confirm() async {
     final outcome = await showPinSheet(
       context,
-      summary: '$_currency ${formatAmount(_amount)} to $_dest',
+      summary: '$_currency ${formatAmount(_amount, _currency)} to $_dest',
       onSubmit: _send,
     );
     if (mounted && outcome == PinSheetOutcome.goToSettings) context.go('/settings');
@@ -305,7 +307,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
                 children: [
                   for (final a in accounts)
                     ChoiceChip(
-                      label: Text('${a.currency} · ${formatAmount(a.balance)}'),
+                      label: Text('${a.currency} · ${formatAmount(a.balance, a.currency)}'),
                       selected: a.accountNumber == _account?.accountNumber,
                       onSelected: (_) => _selectAccount(a),
                     ),
@@ -406,7 +408,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            problem ?? 'Balance ${formatAmount(_account?.balance ?? 0)}',
+            problem ?? 'Balance ${formatAmount(_account?.balance ?? 0, _currency)}',
             style: text.bodyMedium?.copyWith(
               color: problem != null ? scheme.error : scheme.onSurfaceVariant,
               fontWeight: problem != null ? FontWeight.w600 : null,
@@ -418,7 +420,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
               alignment: Alignment.bottomCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 260),
-                child: NumKeypad(onKey: _press, onClear: () => setState(() => _raw = '')),
+                child: NumKeypad(decimal: currencyDecimals(_currency) > 0, onKey: _press, onClear: () => setState(() => _raw = '')),
               ),
             ),
           ),
@@ -436,7 +438,7 @@ class _WithdrawPageState extends State<WithdrawPage> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final rail = _rail!;
-    final money = '$_currency ${formatAmount(_amount)}';
+    final money = '$_currency ${formatAmount(_amount, _currency)}';
     Widget row(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
@@ -580,7 +582,7 @@ class _ResultView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final money = '${w.currency} ${formatAmount(w.amount)}';
+    final money = '${w.currency} ${formatAmount(w.amount, w.currency)}';
     final unclaimed = w.providerStatus == 'UNCLAIMED';
     final (title, line, note) = switch (w.status) {
       TopUpStatus.completed => (

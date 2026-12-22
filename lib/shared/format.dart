@@ -1,9 +1,43 @@
-/// `1234.5` → `1,234.50`. Display only; money maths happens on the server.
-String formatAmount(double value) {
-  final fixed = value.abs().toStringAsFixed(2);
-  final whole = fixed.substring(0, fixed.length - 3);
-  final grouped = whole.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return '$grouped${fixed.substring(fixed.length - 3)}';
+/// Decimals a currency has: none for yen, 2 for the rest.
+int currencyDecimals(String? currency) => currency == 'JPY' ? 0 : 2;
+
+/// `1234.5` → `1,234.50`, or `1,235` for a currency without decimals (JPY).
+/// Display only; money maths happens on the server.
+String formatAmount(double value, [String? currency]) {
+  final parts = value.abs().toStringAsFixed(currencyDecimals(currency)).split('.');
+  final whole = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  return parts.length == 2 ? '$whole.${parts[1]}' : whole;
+}
+
+/// One-tap amounts worth roughly the same in every currency.
+List<int> quickAmounts(String? currency) => switch (currency) {
+  'JPY' => const [1000, 3000, 5000, 10000],
+  'RUB' => const [1000, 2000, 5000, 10000],
+  'ZAR' || 'ZWG' => const [100, 200, 500, 1000],
+  'CNY' || 'AED' || 'SAR' => const [50, 100, 200, 500],
+  _ => const [10, 20, 50, 100],
+};
+
+/// Why [amount] cannot be used in [currency], or null when it can. Catches an amount typed before switching to JPY.
+String? decimalsProblem(double amount, String? currency) =>
+    currencyDecimals(currency) == 0 && amount != amount.truncateToDouble()
+    ? '$currency has no decimals. Enter a whole amount'
+    : null;
+
+/// [amount] at [rate], rounded down to the target currency's smallest unit, like the API.
+double convertAmount(double amount, double rate, String currency) {
+  final unit = currencyDecimals(currency) == 0 ? 1 : 100;
+  // toStringAsFixed first: 100 * 0.2723 * 100 is 2722.9999… in floating point and would lose a cent.
+  return double.parse((amount * rate * unit).toStringAsFixed(6)).floorToDouble() / unit;
+}
+
+/// An exchange rate for display: 4 decimals, or 6 for small ones such as 1 JPY = 0.006186 USD.
+String formatRate(double rate) {
+  var s = rate.toStringAsFixed(rate < 0.1 ? 6 : 4);
+  while (s.contains('.') && (s.endsWith('0') || s.endsWith('.'))) {
+    s = s.substring(0, s.length - 1);
+  }
+  return s;
 }
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

@@ -130,7 +130,7 @@ class _Loaded extends StatelessWidget {
                   children: [
                     for (final (i, tx) in state.items.indexed) ...[
                       if (i > 0) const Divider(height: 1, indent: 64),
-                      TransactionTile(tx: tx, showBalance: true),
+                      TransactionTile(tx: tx, showBalance: true, currency: account.currency),
                     ],
                   ],
                 ),
@@ -178,7 +178,7 @@ class _Summary extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                '${account.currency} ${formatAmount(account.balance)}',
+                '${account.currency} ${formatAmount(account.balance, account.currency)}',
                 style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
@@ -238,13 +238,13 @@ class _Limits extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '$currency ${formatAmount(limits.usedToday)} of ${formatAmount(limits.dailyMax)} used · '
-              '${formatAmount(limits.remainingToday)} left',
+              '$currency ${formatAmount(limits.usedToday, currency)} of ${formatAmount(limits.dailyMax, currency)} used · '
+              '${formatAmount(limits.remainingToday, currency)} left',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 2),
             Text(
-              'Up to $currency ${formatAmount(limits.perTransferMax)} per transfer. Resets at midnight UTC.',
+              'Up to $currency ${formatAmount(limits.perTransferMax, currency)} per transfer. Resets at midnight UTC.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],

@@ -246,6 +246,11 @@ void _showMoveMoneySheet(BuildContext context) {
       'Between services',
       'PayPal to EcoCash and back',
     ),
+    (
+      Icons.currency_exchange_rounded,
+      'Convert',
+      'Between your currencies, e.g. AED to USD',
+    ),
     (Icons.receipt_long_outlined, 'Pay bills', 'Electricity, water, TV'),
   ];
 
@@ -297,6 +302,8 @@ void _showMoveMoneySheet(BuildContext context) {
                         context.push('/withdraw');
                       } else if (title == 'Between services') {
                         context.push('/move');
+                      } else if (title == 'Convert') {
+                        context.push('/convert');
                       } else {
                         showComingSoon(context, title);
                       }

@@ -5,7 +5,10 @@ import 'package:virtual_bank_app/shared/format.dart';
 
 /// One ledger movement: who, when, and a signed amount (green for money in).
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({super.key, required this.tx, this.showBalance = false, this.now});
+  /// The account's currency; decides how many decimals are shown.
+  final String? currency;
+
+  const TransactionTile({super.key, required this.tx, this.showBalance = false, this.now, this.currency});
 
   final BankTransaction tx;
 
@@ -20,6 +23,7 @@ class TransactionTile extends StatelessWidget {
     if (tx.type == 'PAYIN') return 'Top up · ${tx.counterpartyName}';
     if (tx.type == 'PAYOUT') return tx.description ?? 'Withdrawal';
     if (tx.type == 'PAYOUT_RETURNED') return 'Withdrawal returned';
+    if (tx.type == 'FX') return tx.isCredit ? 'Currency exchange · in' : 'Currency exchange · out';
     return tx.isCredit ? 'From ${tx.counterpartyName}' : 'To ${tx.counterpartyName}';
   }
 
@@ -62,9 +66,9 @@ class TransactionTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text('${credit ? '+' : '−'}${formatAmount(tx.amount)}', style: text.titleSmall?.copyWith(color: amountColor)),
+          Text('${credit ? '+' : '−'}${formatAmount(tx.amount, currency)}', style: text.titleSmall?.copyWith(color: amountColor)),
           if (showBalance)
-            Text(formatAmount(tx.balanceAfter), style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            Text(formatAmount(tx.balanceAfter, currency), style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
         ],
       ),
     );

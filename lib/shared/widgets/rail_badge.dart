@@ -13,6 +13,8 @@ class RailBadge extends StatelessWidget {
     final (Color? bg, String? label) = switch (code) {
       'PAYPAL' => (const Color(0xFF003087), 'P'),
       'ECOCASH' => (const Color(0xFF0A4FA0), 'EC'),
+      'ZIINA' => (const Color(0xFF5B3FD9), 'Z'),
+      'STRIPE' => (const Color(0xFF635BFF), 'S'),
       _ => (null, null),
     };
     return Container(

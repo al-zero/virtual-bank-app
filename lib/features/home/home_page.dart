@@ -138,7 +138,7 @@ class _Dashboard extends StatelessWidget {
                       children: [
                         for (final (i, tx) in recent.indexed) ...[
                           if (i > 0) const Divider(height: 1, indent: 64),
-                          TransactionTile(tx: tx),
+                          TransactionTile(tx: tx, currency: account.currency),
                         ],
                       ],
                     ),
@@ -310,7 +310,7 @@ class _BalanceCardState extends State<_BalanceCard> {
                                   duration: const Duration(milliseconds: 1100),
                                   curve: Curves.easeOutExpo,
                                   builder: (context, value, _) => Text(
-                                    formatAmount(value),
+                                    formatAmount(value, account.currency),
                                     style: text.headlineMedium?.copyWith(
                                       color: onCard,
                                       fontWeight: FontWeight.w800,
@@ -355,11 +355,11 @@ class _BalanceCardState extends State<_BalanceCard> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: _Flow(label: 'In', amount: moneyIn, icon: Icons.south_west_rounded),
+                          child: _Flow(label: 'In', amount: moneyIn, currency: account.currency, icon: Icons.south_west_rounded),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: _Flow(label: 'Out', amount: moneyOut, icon: Icons.north_east_rounded),
+                          child: _Flow(label: 'Out', amount: moneyOut, currency: account.currency, icon: Icons.north_east_rounded),
                         ),
                       ],
                     ),
@@ -376,7 +376,9 @@ class _BalanceCardState extends State<_BalanceCard> {
 
 /// Money in or out this month, as a frosted chip on the balance card.
 class _Flow extends StatelessWidget {
-  const _Flow({required this.label, required this.amount, required this.icon});
+  const _Flow({required this.label, required this.amount, required this.currency, required this.icon});
+
+  final String currency;
 
   final String label;
   final double amount;
@@ -398,7 +400,7 @@ class _Flow extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: Text(formatAmount(amount), style: text.labelLarge?.copyWith(color: Colors.white)),
+              child: Text(formatAmount(amount, currency), style: text.labelLarge?.copyWith(color: Colors.white)),
             ),
           ),
         ],
@@ -527,10 +529,10 @@ class _AccountSwitcher extends StatelessWidget {
     final currency = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      // Scrolls: the list of currencies is taller than the sheet on small phones.
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
