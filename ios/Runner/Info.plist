@@ -61,5 +61,11 @@
 		</array>
 		<key>FlutterDeepLinkingEnabled</key>
 		<true/>
+		<!-- Lets the app call the API on your own network (localhost or a LAN address) over HTTP. Only local addresses. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
 	</dict>
+</dict>
 </plist>

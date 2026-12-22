@@ -1,53 +1,73 @@
-# Virtual Bank – Flutter app (phase 2)
+# Virtual Bank – mobile app
 
-Flutter 3.38 / Dart 3.10. BLoC, go_router, dio, flutter_secure_storage, shared_preferences.
+The Flutter mobile app for **Virtual Bank**, a multi-currency banking project: accounts in nine currencies, send
+money, convert, top up by card, PayPal or EcoCash, and withdraw. It talks to the
+[Virtual Bank API](https://github.com/al-zero/virtual-bank-api); the web version is the
+[Angular portal](https://github.com/al-zero/virtual-bank-web).
 
-## Set up
+Flutter 3.38 / Dart 3.10, with BLoC, go_router, dio, flutter_secure_storage and shared_preferences.
+
+## Getting started
+
+### 1. Install
+
+| Tool | Version | Check with |
+| --- | --- | --- |
+| Flutter | 3.38 or newer (stable) | `flutter --version` |
+| Android Studio with an emulator, or Xcode with a simulator (Mac only) | recent | `flutter doctor` |
+
+Run `flutter doctor` and fix anything it marks with a cross for the platform you want.
+
+### 2. Start the API
+
+The app needs the API running. Follow
+[the API's Getting started](https://github.com/al-zero/virtual-bank-api#getting-started) first, ideally with
+`DEV_TOOLS_ENABLED=true` so you can add test money.
+
+### 3. Run the app
 
 ```bash
-cd virtual_banking_app
-flutter create --project-name virtual_bank_app virtual_bank_app   # skip if the folder already exists
-cd virtual_bank_app
-flutter pub add flutter_bloc equatable dio flutter_secure_storage shared_preferences go_router google_fonts
-flutter pub add --dev bloc_test mocktail
-rm -f test/widget_test.dart
-# copy lib/ and test/ from this zip over the new project
+git clone https://github.com/al-zero/virtual-bank-app.git
+cd virtual-bank-app
+flutter pub get
+flutter run          # pick the emulator or simulator when asked
+```
+
+Where the app looks for the API (`lib/core/config/app_config.dart`):
+
+| Running on | API address used |
+| --- | --- |
+| Android emulator | `http://10.0.2.2:8080` (the emulator's name for your computer) |
+| iOS simulator, desktop or web | `http://localhost:8080` |
+| A real phone | Pass your computer's address on the same Wi-Fi: `flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8080` |
+
+Debug builds are allowed to call the API over plain HTTP on your own network (Android:
+`android/app/src/debug/AndroidManifest.xml`; iOS: local networking in `Info.plist`). Release builds on Android
+still require HTTPS.
+
+### 4. Sign up
+
+Register in the app. The activation link and 6-digit code are printed in the **API's** log (no real email or SMS
+is sent): copy the link (or its token) and the code into the Activate screen. Then set a transaction PIN in Settings.
+
+### Tests
+
+```bash
 flutter analyze
 flutter test
 ```
 
-## Platform config (one time)
-
-**Android** – `android/app/build.gradle(.kts)`: set `minSdk = 23` (needed by flutter_secure_storage).
-`android/app/src/main/AndroidManifest.xml`: add `android:usesCleartextTraffic="true"` to `<application>` (dev only, API is plain HTTP).
-
-**iOS** – `ios/Runner/Info.plist`:
-```xml
-<key>NSAppTransportSecurity</key>
-<dict><key>NSAllowsLocalNetworking</key><true/></dict>
-```
-
-## Run
-
-Start the API first (`mvn spring-boot:run`), then:
-
-```bash
-flutter run                                              # simulator / emulator
-flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8080   # physical device: your Mac's LAN IP
-```
-Android emulator reaches the Mac at `10.0.2.2:8080`, iOS simulator at `localhost:8080` (defaults, see `core/config/app_config.dart`).
-
-Activation messages are printed in the API console (ConsoleNotificationSender). Copy the email link/token and the 6-digit SMS code into the app.
-
 ## Structure
 
 ```
-lib/core/    api (dio client, refresh), storage (secure tokens), theme (colors, fonts, light/dark, saved mode),
-             validation, router, config
-lib/features/auth/   data (repository, models), bloc (login, register, activation, forgot, reset, auth), presentation
-lib/features/home/   placeholder dashboard (profile + account)
-lib/shared/widgets/  reusable widgets
+lib/core/       API client (token refresh), secure token storage, theme, validation, router, config
+lib/features/   auth, home, banking (accounts, history), payments (send), convert, topup, withdraw, move,
+                cards, settings, ops (operator PayPal view)
+lib/shared/     formatting (per-currency decimals) and reusable widgets
+test/           unit and widget tests
 ```
+
+The Overview card on the home screen and the Cards tab show sample data (they are marked "Sample").
 
 ## Theme and fonts
 
